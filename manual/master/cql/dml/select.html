@@ -410,7 +410,7 @@
         <span class="p">:</span> <span class="s1">'('</span> <span class="o">`</span><span class="n">column_name</span><span class="o">`</span> <span class="p">(</span> <span class="s1">','</span> <span class="o">`</span><span class="n">column_name</span><span class="o">`</span> <span class="p">)</span><span class="o">*</span> <span class="s1">')'</span> <span class="o">`</span><span class="n">operator</span><span class="o">`</span> <span class="o">`</span><span class="n">tuple_literal</span><span class="o">`</span>
         <span class="p">:</span> <span class="k">TOKEN</span> <span class="s1">'('</span> <span class="o">`</span><span class="n">column_name</span><span class="o">`</span> <span class="p">(</span> <span class="s1">','</span> <span class="o">`</span><span class="n">column_name</span><span class="o">`</span> <span class="p">)</span><span class="o">*</span> <span class="s1">')'</span> <span class="o">`</span><span class="n">operator</span><span class="o">`</span> <span class="o">`</span><span class="n">term</span><span class="o">`</span>
         <span class="p">:</span> <span class="o">`</span><span class="n">column_name</span><span class="o">`</span> <span class="k">IS</span> <span class="p">[</span> <span class="k">NOT</span> <span class="p">]</span> <span class="k">NULL</span>
-<span class="n">operator</span><span class="p">:</span> <span class="s1">'='</span> <span class="o">|</span> <span class="s1">'&lt;'</span> <span class="o">|</span> <span class="s1">'&gt;'</span> <span class="o">|</span> <span class="s1">'&lt;='</span> <span class="o">|</span> <span class="s1">'&gt;='</span> <span class="o">|</span> <span class="k">IN</span> <span class="o">|</span> <span class="k">NOT</span> <span class="k">IN</span> <span class="o">|</span> <span class="k">CONTAINS</span> <span class="o">|</span> <span class="k">CONTAINS</span> <span class="k">KEY</span>
+<span class="n">operator</span><span class="p">:</span> <span class="s1">'='</span> <span class="o">|</span> <span class="s1">'&lt;'</span> <span class="o">|</span> <span class="s1">'&gt;'</span> <span class="o">|</span> <span class="s1">'&lt;='</span> <span class="o">|</span> <span class="s1">'&gt;='</span> <span class="o">|</span> <span class="k">IN</span> <span class="o">|</span> <span class="k">NOT</span> <span class="k">IN</span> <span class="o">|</span> <span class="k">CONTAINS</span> <span class="o">|</span> <span class="k">CONTAINS</span> <span class="k">KEY</span> <span class="o">|</span> <span class="k">LIKE</span>
 <span class="n">ordering_clause</span><span class="p">:</span> <span class="o">`</span><span class="n">column_name</span><span class="o">`</span> <span class="p">[</span> <span class="k">ASC</span> <span class="o">|</span> <span class="k">DESC</span> <span class="p">]</span> <span class="p">(</span> <span class="s1">','</span> <span class="o">`</span><span class="n">column_name</span><span class="o">`</span> <span class="p">[</span> <span class="k">ASC</span> <span class="o">|</span> <span class="k">DESC</span> <span class="p">]</span> <span class="p">)</span><span class="o">*</span>
 <span class="n">timeout</span><span class="p">:</span> <span class="o">`</span><span class="n">duration</span><span class="o">`</span>
 <span class="n">literal</span><span class="p">:</span> <span class="n">number</span> <span class="o">|</span> <span class="s1">'string'</span> <span class="o">|</span> <span class="nb">boolean</span> <span class="o">|</span> <span class="k">NULL</span> <span class="o">|</span> <span class="n">tuple_literal</span> <span class="o">|</span> <span class="n">list_literal</span> <span class="o">|</span> <span class="n">map_literal</span>
@@ -668,6 +668,7 @@ the results client-side.</p>
 <p>The <code class="docutils literal notranslate"><span class="pre">CONTAINS</span></code> operator may only be used on collection columns (lists, sets, and maps). In the case of maps,
 <code class="docutils literal notranslate"><span class="pre">CONTAINS</span></code> applies to the map values. The <code class="docutils literal notranslate"><span class="pre">CONTAINS</span> <span class="pre">KEY</span></code> operator may only be used on map columns and applies to the
 map keys.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">LIKE</span></code> operator matches a text column against a pattern. See <a class="reference internal" href="#like-operator"><span class="std std-ref">LIKE Operator</span></a> for details.</p>
 </section>
 <section id="grouping-results">
 <span id="group-by-clause"></span><h2>Grouping results<a class="headerlink" href="#grouping-results" title="Link to this heading">¶</a></h2>
@@ -2036,7 +2037,7 @@ columns.</p>
             
                 <div class="footer-bottom__last-updated">
                     
-                        Last updated on 16 Nov 2026.
+                        Last updated on 03 Nov 2026.
                     
                 </div>
             
