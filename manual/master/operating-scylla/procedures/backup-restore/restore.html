@@ -454,8 +454,10 @@ as described in the <a class="reference internal" href="#restore-prerequisites">
 (see the <a class="reference internal" href="../../../reference/api/storage-service.html"><span class="doc">storage_service API reference</span></a>), with
 <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/storage_service/tablets/restore</span></code>. The query parameters are the destination <code class="docutils literal notranslate"><span class="pre">keyspace</span></code> and <code class="docutils literal notranslate"><span class="pre">table</span></code>
 and the <code class="docutils literal notranslate"><span class="pre">snapshot</span></code> name. The request body is a JSON array with one entry per datacenter the keyspace replicates to,
-each giving the <code class="docutils literal notranslate"><span class="pre">datacenter</span></code>, the <code class="docutils literal notranslate"><span class="pre">endpoint</span></code>, <code class="docutils literal notranslate"><span class="pre">bucket</span></code> and <code class="docutils literal notranslate"><span class="pre">prefix</span></code> of the backup location, and <code class="docutils literal notranslate"><span class="pre">manifests</span></code>,
-the paths of the table’s backup manifests relative to that prefix.</p>
+each giving the <code class="docutils literal notranslate"><span class="pre">datacenter</span></code> and the <code class="docutils literal notranslate"><span class="pre">endpoint</span></code>, <code class="docutils literal notranslate"><span class="pre">bucket</span></code> and <code class="docutils literal notranslate"><span class="pre">prefix</span></code> of the backup location. ScyllaDB finds
+the backup in the location by the snapshot name.</p>
+<p>If the backup was taken from a keyspace or a table with a different name than the destination, also pass
+<code class="docutils literal notranslate"><span class="pre">source_keyspace</span></code> with the original keyspace name, <code class="docutils literal notranslate"><span class="pre">source_table</span></code> with the original table name, or both.</p>
 <p><strong>Procedure</strong></p>
 <ol class="arabic">
 <li><p>Complete the <a class="reference internal" href="#restore-prerequisites"><span class="std std-ref">prerequisites</span></a>. The destination table must use tablets; restoring into a vnode-based table fails.</p></li>
@@ -465,8 +467,7 @@ the paths of the table’s backup manifests relative to that prefix.</p>
 <span class="w">  </span>-d<span class="w"> </span><span class="s1">'[{"datacenter": "mydc",</span>
 <span class="s1">        "endpoint": "s3.us-east-2.amazonaws.com",</span>
 <span class="s1">        "bucket": "bucket-foo",</span>
-<span class="s1">        "prefix": "backups/mysnapshot",</span>
-<span class="s1">        "manifests": ["snapshots/mykeyspace/team_roster/mysnapshot/manifest.json"]}]'</span>
+<span class="s1">        "prefix": "backups/mysnapshot"}]'</span>
 </pre></div>
 </div>
 <p>The call returns the ID of the restore task.</p>
