@@ -73,6 +73,9 @@ CREATE TABLE tbl ...
 WITH paxos_grace_seconds=1234
 ```
 
+The option cannot be set in keyspaces with
+[strong consistency](https://docs.scylladb.com/manual/master/cql/ddl.md#consistency-option), which do not support LWT.
+
 ## USING TIMEOUT
 
 TIMEOUT extension allows specifying per-query timeouts. This parameter accepts a single
@@ -759,3 +762,6 @@ It’s important to re-iterate that the per-cell TTL and per-row TTL features
 are separate and distinct, use a different CQL syntax, have a different
 implementation and provide different guarantees. It is possible to use
 both features in the same table, or even the same row.
+
+Per-row TTL cannot be enabled in keyspaces with
+[strong consistency](https://docs.scylladb.com/manual/master/cql/ddl.md#consistency-option).

@@ -16663,6 +16663,9 @@ CREATE TABLE tbl ...
 WITH paxos_grace_seconds=1234
 ```
 
+The option cannot be set in keyspaces with
+[strong consistency](https://docs.scylladb.com/manual/master/cql/ddl.md#consistency-option), which do not support LWT.
+
 ## USING TIMEOUT
 
 TIMEOUT extension allows specifying per-query timeouts. This parameter accepts a single
@@ -17349,6 +17352,9 @@ It’s important to re-iterate that the per-cell TTL and per-row TTL features
 are separate and distinct, use a different CQL syntax, have a different
 implementation and provide different guarantees. It is possible to use
 both features in the same table, or even the same row.
+
+Per-row TTL cannot be enabled in keyspaces with
+[strong consistency](https://docs.scylladb.com/manual/master/cql/ddl.md#consistency-option).
 
 
 # cqlsh-more.md
@@ -18932,6 +18938,19 @@ consistent keyspaces: Raft replicates their writes. A repair of their tables is 
 [automatic repair](https://docs.scylladb.com/manual/master/features/automatic-repair.md) skips them, and neither the keyspace
 nor its tables accept the automatic repair options.
 
+Tables in a keyspace with local or global consistency do not support:
+
+- `counter` columns
+- materialized views and indexes
+- CDC
+- per-row TTL
+- per-partition rate limits (`per_partition_rate_limit`)
+- large data guardrails (`large_data_guardrails_enabled`)
+- `paxos_grace_seconds`
+- the `logstor` storage engine
+
+The `speculative_retry` option has no effect on them.
+
 <a id="preferred-rack-option"></a>
 
 ### Keyspace `preferred_rack` option Experimental
@@ -19546,6 +19565,8 @@ when replicas are slow or unresponsive.  The following are legal values (case-in
 | `NONE`        |                | Coordinators never query additional replicas.                                                                                                                                                                                                                                                                                             |
 
 This setting does not affect reads with consistency level `ALL` because they already query all replicas.
+It does not affect tables in keyspaces with [strong consistency](#consistency-option) either:
+their reads query a single replica.
 
 Note that frequently reading from additional replicas can hurt cluster performance.
 When in doubt, keep the default `99PERCENTILE`.
@@ -26487,6 +26508,7 @@ ALTER TABLE ks.events WITH large_data_guardrails_enabled = false;
 If `large_data_guardrails_enabled` is `false` or omitted, writes to that
 table are not checked by the large data guardrails. The option can be used only
 after all nodes in the cluster support the `LARGE_DATA_GUARDRAILS` feature.
+It cannot be enabled in keyspaces with [strong consistency](https://docs.scylladb.com/manual/master/cql/ddl.md#consistency-option).
 
 The global thresholds are live-updateable configuration parameters. A value of
 `0` disables a hard-limit threshold. Soft-limit thresholds use the existing
@@ -44649,19 +44671,20 @@ The following scripts are available for you to run for configuring ScyllaDB. Som
 
 #### ScyllaDB Setup Scripts
 
-| perftune.py            | Configures various system parameters in order to improve the Seastar application performance                                                                  |
-|------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| scylla_bootparam_setup | Sets the kernel options in the bootloader.  In addition, it tunes Linux boot-time parameters for the node that ScyllaDB is running on (e.g. huge page setup). |
-| scylla_coredump_setup  | Sets up coredump facilities for ScyllaDB. This may include uninstalling existing crash reporting software for compatibility reasons.                          |
-| scylla_io_setup        | Benchmarks the disks and generates the io.conf and io_properties.yaml files.                                                                                  |
-| scylla_ntp_setup       | Configures Network Time Protocol                                                                                                                              |
-| scylla_prepare         | This script is run automatically every time ScyllaDB starts and the machine needs to be tuned.                                                                |
-| scylla_raid_setup      | Configures RAID and makes an XFS filesystem.                                                                                                                  |
-| scylla_save_coredump   | Compresses a core dump file (Ubuntu only)                                                                                                                     |
-| scylla_setup           | Sets up the ScyllaDB configuration. Many of these scripts are included in the setup script.                                                                   |
-| scylla_stop            | Resets network mode if running in virtio or DPDK mode.                                                                                                        |
-| scylla_swap_setup      | Configures a swap space on the host.                                                                                                                          |
-| scylla_sysconfig_setup | Rewrites the /etc/sysconfig/scylla file.                                                                                                                      |
+| perftune.py                | Configures various system parameters in order to improve the Seastar application performance                                                                                                                                                                                                                                                                       |
+|----------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| scylla_bootparam_setup     | Sets the kernel options in the bootloader.  In addition, it tunes Linux boot-time parameters for the node that ScyllaDB is running on (e.g. huge page setup).                                                                                                                                                                                                      |
+| scylla_coredump_setup      | Sets up coredump facilities for ScyllaDB. This may include uninstalling existing crash reporting software for compatibility reasons.                                                                                                                                                                                                                               |
+| scylla_io_setup            | Benchmarks the disks and generates the io.conf and io_properties.yaml files.                                                                                                                                                                                                                                                                                       |
+| scylla_kernel_memory_setup | Configures the kernel so it can use the memory ScyllaDB leaves to it: sets `vm.lowmem_reserve_ratio` to 0, and adds `kho=off` to the kernel command line, disabling Kexec HandOver (enabled by default on Linux 7.0 in Ubuntu 26.04). `kho=off` takes effect after a reboot; until then, ScyllaDB refuses to start unless `--memory` or `--reserve-memory` is set. |
+| scylla_ntp_setup           | Configures Network Time Protocol                                                                                                                                                                                                                                                                                                                                   |
+| scylla_prepare             | This script is run automatically every time ScyllaDB starts and the machine needs to be tuned.                                                                                                                                                                                                                                                                     |
+| scylla_raid_setup          | Configures RAID and makes an XFS filesystem.                                                                                                                                                                                                                                                                                                                       |
+| scylla_save_coredump       | Compresses a core dump file (Ubuntu only)                                                                                                                                                                                                                                                                                                                          |
+| scylla_setup               | Sets up the ScyllaDB configuration. Many of these scripts are included in the setup script.                                                                                                                                                                                                                                                                        |
+| scylla_stop                | Resets network mode if running in virtio or DPDK mode.                                                                                                                                                                                                                                                                                                             |
+| scylla_swap_setup          | Configures a swap space on the host.                                                                                                                                                                                                                                                                                                                               |
+| scylla_sysconfig_setup     | Rewrites the /etc/sysconfig/scylla file.                                                                                                                                                                                                                                                                                                                           |
 
 #### ScyllaDB Scripts (Not included with ScyllaDB-Setup)
 

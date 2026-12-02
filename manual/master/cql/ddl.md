@@ -320,6 +320,19 @@ consistent keyspaces: Raft replicates their writes. A repair of their tables is 
 [automatic repair](https://docs.scylladb.com/manual/master/features/automatic-repair.md) skips them, and neither the keyspace
 nor its tables accept the automatic repair options.
 
+Tables in a keyspace with local or global consistency do not support:
+
+- `counter` columns
+- materialized views and indexes
+- CDC
+- per-row TTL
+- per-partition rate limits (`per_partition_rate_limit`)
+- large data guardrails (`large_data_guardrails_enabled`)
+- `paxos_grace_seconds`
+- the `logstor` storage engine
+
+The `speculative_retry` option has no effect on them.
+
 <a id="preferred-rack-option"></a>
 
 ### Keyspace `preferred_rack` option Experimental
@@ -934,6 +947,8 @@ when replicas are slow or unresponsive.  The following are legal values (case-in
 | `NONE`        |                | Coordinators never query additional replicas.                                                                                                                                                                                                                                                                                             |
 
 This setting does not affect reads with consistency level `ALL` because they already query all replicas.
+It does not affect tables in keyspaces with [strong consistency](#consistency-option) either:
+their reads query a single replica.
 
 Note that frequently reading from additional replicas can hurt cluster performance.
 When in doubt, keep the default `99PERCENTILE`.

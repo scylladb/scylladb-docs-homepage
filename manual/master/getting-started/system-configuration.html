@@ -434,28 +434,31 @@
 <tr class="row-even"><td><p>scylla_io_setup</p></td>
 <td><p>Benchmarks the disks and generates the io.conf and io_properties.yaml files.</p></td>
 </tr>
-<tr class="row-odd"><td><p>scylla_ntp_setup</p></td>
+<tr class="row-odd"><td><p>scylla_kernel_memory_setup</p></td>
+<td><p>Configures the kernel so it can use the memory ScyllaDB leaves to it: sets <code class="docutils literal notranslate"><span class="pre">vm.lowmem_reserve_ratio</span></code> to 0, and adds <code class="docutils literal notranslate"><span class="pre">kho=off</span></code> to the kernel command line, disabling Kexec HandOver (enabled by default on Linux 7.0 in Ubuntu 26.04). <code class="docutils literal notranslate"><span class="pre">kho=off</span></code> takes effect after a reboot; until then, ScyllaDB refuses to start unless <code class="docutils literal notranslate"><span class="pre">--memory</span></code> or <code class="docutils literal notranslate"><span class="pre">--reserve-memory</span></code> is set.</p></td>
+</tr>
+<tr class="row-even"><td><p>scylla_ntp_setup</p></td>
 <td><p>Configures Network Time Protocol</p></td>
 </tr>
-<tr class="row-even"><td><p>scylla_prepare</p></td>
+<tr class="row-odd"><td><p>scylla_prepare</p></td>
 <td><p>This script is run automatically every time ScyllaDB starts and the machine needs to be tuned.</p></td>
 </tr>
-<tr class="row-odd"><td><p>scylla_raid_setup</p></td>
+<tr class="row-even"><td><p>scylla_raid_setup</p></td>
 <td><p>Configures RAID and makes an XFS filesystem.</p></td>
 </tr>
-<tr class="row-even"><td><p>scylla_save_coredump</p></td>
+<tr class="row-odd"><td><p>scylla_save_coredump</p></td>
 <td><p>Compresses a core dump file (Ubuntu only)</p></td>
 </tr>
-<tr class="row-odd"><td><p>scylla_setup</p></td>
+<tr class="row-even"><td><p>scylla_setup</p></td>
 <td><p>Sets up the ScyllaDB configuration. Many of these scripts are included in the setup script.</p></td>
 </tr>
-<tr class="row-even"><td><p>scylla_stop</p></td>
+<tr class="row-odd"><td><p>scylla_stop</p></td>
 <td><p>Resets network mode if running in virtio or DPDK mode.</p></td>
 </tr>
-<tr class="row-odd"><td><p>scylla_swap_setup</p></td>
+<tr class="row-even"><td><p>scylla_swap_setup</p></td>
 <td><p>Configures a swap space on the host.</p></td>
 </tr>
-<tr class="row-even"><td><p>scylla_sysconfig_setup</p></td>
+<tr class="row-odd"><td><p>scylla_sysconfig_setup</p></td>
 <td><p>Rewrites the /etc/sysconfig/scylla file.</p></td>
 </tr>
 </tbody>

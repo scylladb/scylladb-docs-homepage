@@ -716,6 +716,18 @@ other.</p>
 consistent keyspaces: Raft replicates their writes. A repair of their tables is refused,
 <a class="reference internal" href="../features/automatic-repair.html"><span class="doc">automatic repair</span></a> skips them, and neither the keyspace
 nor its tables accept the automatic repair options.</p>
+<p>Tables in a keyspace with <cite>local</cite> or <cite>global</cite> consistency do not support:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">counter</span></code> columns</p></li>
+<li><p>materialized views and indexes</p></li>
+<li><p>CDC</p></li>
+<li><p>per-row TTL</p></li>
+<li><p>per-partition rate limits (<code class="docutils literal notranslate"><span class="pre">per_partition_rate_limit</span></code>)</p></li>
+<li><p>large data guardrails (<code class="docutils literal notranslate"><span class="pre">large_data_guardrails_enabled</span></code>)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">paxos_grace_seconds</span></code></p></li>
+<li><p>the <code class="docutils literal notranslate"><span class="pre">logstor</span></code> storage engine</p></li>
+</ul>
+<p>The <code class="docutils literal notranslate"><span class="pre">speculative_retry</span></code> option has no effect on them.</p>
 </section>
 <section id="keyspace-preferred-rack-option-experimental">
 <span id="preferred-rack-option"></span><h3>Keyspace <code class="docutils literal notranslate"><span class="pre">preferred_rack</span></code> option <span class="label label--caution">Experimental</span><a class="headerlink" href="#keyspace-preferred-rack-option-experimental" title="Link to this heading">¶</a></h3>
@@ -1343,7 +1355,9 @@ the coordinator queries an additional replica.</p></td>
 </tr>
 </tbody>
 </table>
-<p>This setting does not affect reads with consistency level <code class="docutils literal notranslate"><span class="pre">ALL</span></code> because they already query all replicas.</p>
+<p>This setting does not affect reads with consistency level <code class="docutils literal notranslate"><span class="pre">ALL</span></code> because they already query all replicas.
+It does not affect tables in keyspaces with <a class="reference internal" href="#consistency-option"><span class="std std-ref">strong consistency</span></a> either:
+their reads query a single replica.</p>
 <p>Note that frequently reading from additional replicas can hurt cluster performance.
 When in doubt, keep the default <code class="docutils literal notranslate"><span class="pre">99PERCENTILE</span></code>.</p>
 <p>The default value for newly created tables which do not specify <code class="docutils literal notranslate"><span class="pre">speculative_retry</span></code>
@@ -2443,7 +2457,7 @@ that can be truncated currently and so the <code class="docutils literal notrans
             
                 <div class="footer-bottom__last-updated">
                     
-                        Last updated on 26 Nov 2026.
+                        Last updated on 23 Nov 2026.
                     
                 </div>
             
