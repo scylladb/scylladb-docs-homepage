@@ -673,6 +673,32 @@ The port is taken from the URL; when it is omitted, the scheme default is used
 is ignored when connecting, but it still forms part of the endpoint identifier,
 so <code class="docutils literal notranslate"><span class="pre">https://s3.us-east-1.amazonaws.com/</span></code> and
 <code class="docutils literal notranslate"><span class="pre">https://s3.us-east-1.amazonaws.com</span></code> are two different endpoints.</p>
+<p>To give an endpoint a name that is not its address, add <code class="docutils literal notranslate"><span class="pre">uri</span></code>. ScyllaDB then
+connects to <code class="docutils literal notranslate"><span class="pre">uri</span></code>, and <code class="docutils literal notranslate"><span class="pre">name</span></code> is only the identifier:</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">object_storage_endpoints</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">primary</span>
+<span class="w">    </span><span class="nt">uri</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://s3.us-east-1.amazonaws.com</span>
+<span class="w">    </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">s3</span>
+<span class="w">    </span><span class="nt">aws_region</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">us-east-1</span>
+</pre></div>
+</div>
+<p>A keyspace created with <code class="docutils literal notranslate"><span class="pre">'endpoint':</span> <span class="pre">'primary'</span></code> uses the address that the
+node configures for that name. An S3 <code class="docutils literal notranslate"><span class="pre">uri</span></code> must be an <code class="docutils literal notranslate"><span class="pre">http://</span></code> or
+<code class="docutils literal notranslate"><span class="pre">https://</span></code> URL. A GCS <code class="docutils literal notranslate"><span class="pre">uri</span></code> must be a URL or <code class="docutils literal notranslate"><span class="pre">default</span></code>. ScyllaDB rejects
+an entry whose <code class="docutils literal notranslate"><span class="pre">uri</span></code> is anything else.</p>
+<p>Add entries with <code class="docutils literal notranslate"><span class="pre">uri</span></code> only after every node is upgraded to a version that
+supports it. An older node does not know <code class="docutils literal notranslate"><span class="pre">uri</span></code>: it skips the entry or takes
+the name for the address, and a keyspace that uses the name does not work on
+that node.</p>
+<p>Several names can have the same <code class="docutils literal notranslate"><span class="pre">uri</span></code>, and an entry with no <code class="docutils literal notranslate"><span class="pre">uri</span></code> whose
+name is that address counts as one of them. They share the connections to that
+address, so they must have the same values in the other options of the entry
+(<code class="docutils literal notranslate"><span class="pre">aws_region</span></code>, <code class="docutils literal notranslate"><span class="pre">iam_role_arn</span></code>, <code class="docutils literal notranslate"><span class="pre">credentials_file</span></code>). If the values are
+different, ScyllaDB ignores the later entry and logs an error, and a keyspace
+cannot use the name of that entry.</p>
+<p>Do not change the <code class="docutils literal notranslate"><span class="pre">uri</span></code> of a name that a keyspace uses. ScyllaDB does not
+move the data: the sstables that it writes after the change go to the new
+address, and the sstables that are at the old address stay there.</p>
 </section>
 <section id="s3-credentials">
 <h3>S3 credentials<a class="headerlink" href="#s3-credentials" title="Link to this heading">¶</a></h3>
@@ -1917,7 +1943,7 @@ with the ScyllaDB REST API.</p>
             
                 <div class="footer-bottom__last-updated">
                     
-                        Last updated on 08 Oct 2026.
+                        Last updated on 19 Nov 2026.
                     
                 </div>
             
