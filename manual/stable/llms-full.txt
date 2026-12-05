@@ -735,6 +735,8 @@ which makes them observable and controllable. Task manager operates per node.
 
 * [repair](https://docs.scylladb.com/manual/stable/operating-scylla/nodetool-commands/cluster/repair.md)  `<keyspace>` `<table>` - Repair one or more tablet tables.
 * [cleanup](https://docs.scylladb.com/manual/stable/operating-scylla/nodetool-commands/cluster/cleanup.md)  - Clean up all non tablet (vnode-based) keyspaces in a cluster
+* [snapshot](https://docs.scylladb.com/manual/stable/operating-scylla/nodetool-commands/cluster/snapshot.md)  - Take a cluster-wide snapshot of one or more keyspaces or tables.
+* [backup](https://docs.scylladb.com/manual/stable/operating-scylla/nodetool-commands/cluster/backup.md)  - Back up a cluster-wide snapshot to object storage.
 
 
 # index.md
@@ -4472,11 +4474,40 @@ nodetool backup --endpoint s3.us-east-2.amazonaws.com  --bucket bucket-foo --pre
 * `--nowait` - Don’t wait on the backup process
 * `--move-files` - Move files instead of copying them. This will delete the files from the local disk after they are uploaded to the object storage.
 
+## Nodetool cluster backup
+
+To back up a cluster-wide snapshot of all nodes in the cluster, see [Nodetool cluster backup](https://docs.scylladb.com/manual/stable/operating-scylla/nodetool-commands/cluster/backup.md).
+
+See also
+
+* [Nodetool restore](https://docs.scylladb.com/manual/stable/operating-scylla/nodetool-commands/restore.md)
+
+[Nodetool Reference](https://docs.scylladb.com/manual/stable/operating-scylla/nodetool.md)
+
+
+# backup.md
+
 # Nodetool cluster backup
 
-**cluster backup** - Copy SSTables from a specified snapshot to a designated bucket in object storage
+**cluster backup** - Back up a cluster-wide snapshot of specified keyspaces or specified table(s) to object storage.
 
-Note that status of backup can be checked for `user_task_ttl` seconds after the operation is done.
+Running `cluster backup` on a **single node** backs up the snapshot of all nodes in the cluster: each node uploads its own SSTables
+to the location given for its datacenter. Cluster backup supports only tablet-based keyspaces, and stores a single copy of the repaired data.
+See [Cluster-wide backup](https://docs.scylladb.com/manual/stable/operating-scylla/procedures/backup-restore/backup.md#backup-cluster-wide-backup) for details.
+To back up the snapshot of a single node, see [nodetool backup](https://docs.scylladb.com/manual/stable/operating-scylla/nodetool-commands/backup.md).
+
+The object storage endpoints must be configured on the nodes, as described in [the object storage configuration instructions](https://docs.scylladb.com/manual/stable/operating-scylla/admin.md#object-storage-configuration).
+In the current ScyllaDB version, tables stored on object storage cannot be backed up.
+
+Cluster backup is incremental: SSTables that are already present in the backup location are not uploaded again,
+for example SSTables uploaded by a previous backup, of the same snapshot or of another one.
+
+A backup that failed part-way can therefore be run again, and continues where it stopped.
+To complete the original backup, run the command again with `--snapshot` set to the snapshot name that nodetool printed when the backup started.
+If `--snapshot` is omitted, the command is a new backup rather than a retry: it always takes a new snapshot first, named after the current time,
+and uploads only the SSTables that are not present in the backup location yet.
+
+Note that the status of the backup task can be checked for `user_task_ttl` seconds after the operation is done.
 You can set the ttl using [nodetool tasks user-ttl](https://docs.scylladb.com/manual/stable/operating-scylla/nodetool-commands/tasks/user-ttl.md).
 If `--nowait` flag is not set, the command relies on `user_task_ttl` internally.
 
@@ -4485,36 +4516,62 @@ If `--nowait` flag is not set, the command relies on `user_task_ttl` internally.
 ```console
 nodetool [(-h <host> | --host <host>)] [(-p <port> | --port <port>)] cluster backup
             [--keyspaces <keyspace>]...
-            [--table <table>]
-            [--snapshot <snapshot>]
-            --location <dc>,<endpoint>,<bucket>(,<prefix>)
-            [--location <dc2>,<endpoint2>,<bucket2>(,<prefix2>)]...
+            [--table <table>[,<table>...]]
+            [(-s <snapshot> | --snapshot <snapshot>)]
+            (-l | --location) <dc>,<endpoint>,<bucket>[,<prefix>]
+            [(-l | --location) <dc2>,<endpoint2>,<bucket2>[,<prefix2>]]...
             [--nowait]
             [--move-files]
 ```
 
-## Example
+ScyllaDB nodetool cluster backup command supports the following options:
 
-```console
-nodetool cluster backup --location mydc,s3.us-east-2.amazonaws.com,bucket-foo,foo/bar/baz --keyspaces ks --table table --snapshot ss --move-files
-```
+- `-l` `--location` sets the location to back up the data of a datacenter to, as a tuple of `<dc>,<endpoint>,<bucket>` and an optional `<prefix>`.
+  This option is required. Repeat it for each datacenter.
 
-## Options
+  For example:
+  ```default
+  nodetool cluster backup --location dc1,s3.us-east-2.amazonaws.com,bucket-foo,backups/mysnapshot --location dc2,s3.eu-west-1.amazonaws.com,bucket-bar,backups/mysnapshot --snapshot mysnapshot --keyspaces mykeyspace
+  ```
+- `-s` `--snapshot` sets the name of the snapshot to back up. If the snapshot does not exist, it is taken first, on all nodes in the cluster.
+  By default, a new snapshot is taken, named after the current time, in milliseconds since the Unix epoch.
 
-* `-h <host>` or `--host <host>` - Node hostname or IP address.
-* `--keyspaces` - Name of a keyspace to copy SSTables from. Repeat for each keyspace. By default, all keyspaces are backed up
-* `--table` - Name of a table to copy SSTables from, or a comma-separated list of tables. Requires exactly one keyspace
-* `--snapshot` - Name of a snapshot to copy sstables from. If it does not exist, it is taken first
-* `--location` - Tuple of <dc>,<endpoint>,<bucket> and optional <prefix> which to write the backup. Repeat for each DC
-  Endpoints should be configured as per [the object storage configuration instructions](https://docs.scylladb.com/manual/stable/operating-scylla/admin.md#object-storage-configuration).
-* `--nowait` - Don’t wait on the backup process
-* `--move-files` - Move files instead of copying them. This will delete the files from the local disk after they are uploaded to the object storage.
+  #### CAUTION
+  If the snapshot already exists, it is not extended to the selected tables. Select only the keyspaces and tables
+  that the snapshot includes: a selected table that is not in the snapshot is backed up with a manifest that lists no SSTables,
+  and the backup still reports success.
 
-See also
+  #### WARNING
+  Do not back up a snapshot again to a location it was already backed up to successfully.
+  The snapshot is recorded as backed up to that location as a whole, not per table, so no further tables are uploaded,
+  and the command may fail. To back up other tables, or to back up the same tables again, take a new snapshot.
 
-[Nodetool restore](https://docs.scylladb.com/manual/stable/operating-scylla/nodetool-commands/restore.md)
+  For example:
+  ```default
+  nodetool cluster backup --location dc1,s3.us-east-2.amazonaws.com,bucket-foo,backups/mysnapshot --snapshot mysnapshot --keyspaces mykeyspace
+  ```
+- `--keyspaces` backs up a specific keyspace. Repeat it for each keyspace. The keyspaces must use tablets. If no keyspace is specified,
+  the command includes all keyspaces, including the system keyspaces, which use local replication, so the command fails if it has to take the snapshot.
+  With an existing snapshot, it processes all tables, and writes an empty manifest for each table that the snapshot doesn’t include. Always specify the keyspaces.
 
-[Nodetool Reference](https://docs.scylladb.com/manual/stable/operating-scylla/nodetool.md)
+  For example:
+  ```default
+  nodetool cluster backup --location dc1,s3.us-east-2.amazonaws.com,bucket-foo,backups/mysnapshot --snapshot mysnapshot --keyspaces mykeyspace
+  ```
+- `--table` backs up a specific table, or a comma-separated list of tables. You must specify one and only one keyspace when using this option.
+  The default is all tables in the keyspace, including materialized views and the tables that back secondary indexes.
+
+  For example:
+  ```default
+  nodetool cluster backup --location dc1,s3.us-east-2.amazonaws.com,bucket-foo,backups/mysnapshot --snapshot mysnapshot --keyspaces mykeyspace --table team_roster
+  ```
+- `--move-files` moves the SSTable files instead of copying them: each node deletes the SSTable files it uploaded from its local disk.
+- `--nowait` returns the ID of the backup task immediately, without waiting for the backup to finish. Use the [nodetool tasks](https://docs.scylladb.com/manual/stable/operating-scylla/nodetool-commands/tasks/index.md)
+  commands to track the progress of the backup.
+
+To restore the backup, see [Restore a cluster backup](https://docs.scylladb.com/manual/stable/operating-scylla/procedures/backup-restore/restore.md#restore-cluster-backup).
+
+See also [nodetool cluster snapshot](https://docs.scylladb.com/manual/stable/operating-scylla/nodetool-commands/cluster/snapshot.md).
 
 
 # backup.md
@@ -4589,7 +4646,7 @@ For example:
 By default, nodetool names the snapshot after the current time, in milliseconds since the Unix epoch.
 To choose the name (a.k.a. tag), list the keyspaces to snapshot, or set a TTL after which the snapshot
 is deleted automatically, see [nodetool snapshot](https://docs.scylladb.com/manual/stable/operating-scylla/nodetool-commands/snapshot.md).
-`nodetool cluster snapshot` takes the snapshot on all nodes of the cluster with one command.
+[nodetool cluster snapshot](https://docs.scylladb.com/manual/stable/operating-scylla/nodetool-commands/cluster/snapshot.md) takes the snapshot on all nodes of the cluster with one command.
 
 #### NOTE
 Each snapshot directory also contains a `schema.cql` file with the `CREATE` statement of its table,
@@ -4638,6 +4695,8 @@ Native backup uploads the SSTables of the snapshot, not the schema. Back up the 
 `DESC SCHEMA WITH INTERNALS AND PASSWORDS`, as in the [Full Backup](#backup-full-backup-snapshots) procedure,
 so that it can be recreated before the data is restored.
 
+<a id="backup-cluster-wide-backup"></a>
+
 ### Cluster-wide backup
 
 #### NOTE
@@ -4645,7 +4704,7 @@ Cluster-wide backup is a **Preview** feature: it is available for evaluation,
 but is not generally available and is not recommended for production workloads.
 
 The whole cluster can be snapshotted and backed up from one node, with
-[nodetool cluster snapshot](https://docs.scylladb.com/manual/stable/operating-scylla/nodetool-commands/snapshot.md) and [nodetool cluster backup](https://docs.scylladb.com/manual/stable/operating-scylla/nodetool-commands/backup.md).
+[nodetool cluster snapshot](https://docs.scylladb.com/manual/stable/operating-scylla/nodetool-commands/cluster/snapshot.md) and [nodetool cluster backup](https://docs.scylladb.com/manual/stable/operating-scylla/nodetool-commands/cluster/backup.md).
 The cluster snapshot is taken on all nodes and recorded in the `system_distributed` keyspace, and the backup then has each node upload its own SSTables
 to the location given for its datacenter.
 
@@ -35087,7 +35146,7 @@ For cluster-wide backup and restore, see the [ScyllaDB Manager](https://manager.
 
 ScyllaDB supports several restore methods. Choose the one that matches where your backup files are and whether the cluster topology changed since the backup was taken:
 
-* [Restore a cluster backup](#restore-cluster-backup) - restore a backup made with [nodetool cluster backup](https://docs.scylladb.com/manual/stable/operating-scylla/nodetool-commands/backup.md) into a tablet-based table. Each replica downloads the SSTables of its own tablets straight from object storage, with no streaming between nodes. Runs on a running cluster.
+* [Restore a cluster backup](#restore-cluster-backup) - restore a backup made with [nodetool cluster backup](https://docs.scylladb.com/manual/stable/operating-scylla/nodetool-commands/cluster/backup.md) into a tablet-based table. Each replica downloads the SSTables of its own tablets straight from object storage, with no streaming between nodes. SSTables that the backup stored as a single copy are re-replicated to all replicas, but a full repair is still required after the restore. Runs on a running cluster.
 * [Restore from object storage](#restore-object-storage) - restore SSTables backed up to S3-compatible object storage with [nodetool backup](https://docs.scylladb.com/manual/stable/operating-scylla/nodetool-commands/backup.md). Runs on a running cluster and works regardless of cluster topology changes since the backup.
 * [Restore with load and stream](#restore-load-and-stream) - upload backed-up SSTable files to a running cluster; the data is streamed to the nodes owning it. Works regardless of cluster topology changes since the backup.
 * [Restore to an identical cluster](#restore-procedure) - copy snapshot files back in place and restart the nodes. Requires a cluster with the same number of nodes and the same token distribution as at the time of the backup, and each node must be restored from the backup of the **same node**. Suitable for vnode-based keyspaces only.
@@ -35129,10 +35188,10 @@ If you are restoring [encrypted backup files](https://docs.scylladb.com/manual/s
 
 ## Restore a cluster backup
 
-Use this method to restore a backup made with [nodetool cluster backup](https://docs.scylladb.com/manual/stable/operating-scylla/procedures/backup-restore/backup.md#backup-native-backup) into a tablet-based table.
+Use this method to restore a backup made with [nodetool cluster backup](https://docs.scylladb.com/manual/stable/operating-scylla/nodetool-commands/cluster/backup.md) into a tablet-based table.
 The restore runs as a topology operation: the replicas of each tablet download the SSTables that belong to the tablet
-directly from object storage and attach them, so no data is streamed between nodes. Repaired data that the backup
-stored as a single copy is restored to every replica it was taken from.
+directly from object storage and attach them, so no data is streamed between nodes. SSTables of repaired data, which the backup
+stored as a single copy, are re-replicated to all replicas. A full repair is still required after the restore.
 
 The object storage endpoint must be configured on the nodes, as described in [Configuring Object Storage](https://docs.scylladb.com/manual/stable/operating-scylla/admin.md#object-storage-configuration).
 
@@ -35164,6 +35223,8 @@ the paths of the table’s backup manifests relative to that prefix.
    The call returns the ID of the restore task.
 3. Monitor the restore with the [nodetool tasks](https://docs.scylladb.com/manual/stable/operating-scylla/nodetool-commands/tasks/index.md) commands, for example
    `nodetool tasks wait <task ID>` to wait for it to finish, or `nodetool tasks status <task ID>` to see its progress.
+4. After the restore completes, run a full repair of the restored table with [nodetool cluster repair](https://docs.scylladb.com/manual/stable/operating-scylla/nodetool-commands/cluster/repair.md)
+   on any single node, for example `nodetool cluster repair mykeyspace team_roster`.
 
 #### NOTE
 A replica that is down cannot restore its tablets, so the restore fails rather than wait for it.
@@ -42188,8 +42249,8 @@ nodetool [(-h <host> | --host <host>)] [(-p <port> | --port <port>)]
 
 `[<keyspaces...>]` List of keyspaces. By default, all keyspaces.
 
-The ‘cluster snapshot’ version of this command will issue the snapshot on all nodes in the cluster, whereas
-the non-cluster version only operates on the destination node.
+This command takes the snapshot on the destination node only. To take a snapshot on all nodes in the cluster, see
+[nodetool cluster snapshot](https://docs.scylladb.com/manual/stable/operating-scylla/nodetool-commands/cluster/snapshot.md).
 
 ## Examples
 
@@ -42253,6 +42314,7 @@ manifest.json
 ### Additional Resources
 
 * [Backup your data](https://docs.scylladb.com/manual/stable/operating-scylla/procedures/backup-restore/backup.md)
+* [nodetool cluster snapshot](https://docs.scylladb.com/manual/stable/operating-scylla/nodetool-commands/cluster/snapshot.md)
 * [ScyllaDB Snapshots](https://docs.scylladb.com/manual/stable/kb/snapshots.md)
 
 Copyright
@@ -42260,6 +42322,55 @@ Copyright
 © 2016, The Apache Software Foundation.
 
 Apache®, Apache Cassandra®, Cassandra®, the Apache feather logo and the Apache Cassandra® Eye logo are either registered trademarks or trademarks of the Apache Software Foundation in the United States and/or other countries. No endorsement by The Apache Software Foundation is implied by the use of these marks.
+
+
+# snapshot.md
+
+# Nodetool cluster snapshot
+
+**cluster snapshot** - Take a cluster-wide snapshot of specified keyspaces or a snapshot of the specified table(s).
+
+Running `cluster snapshot` on a **single node** takes the snapshot on all nodes in the cluster. The snapshot is recorded in the
+`system_distributed` keyspace, so that [nodetool cluster backup](https://docs.scylladb.com/manual/stable/operating-scylla/nodetool-commands/cluster/backup.md) can
+upload it to object storage.
+To take a snapshot on a single node only, see [nodetool snapshot](https://docs.scylladb.com/manual/stable/operating-scylla/nodetool-commands/snapshot.md).
+
+The keyspaces must use tablets. The command fails if any of the keyspaces uses vnodes or local replication,
+or if a snapshot with the same name already exists on the node that runs the command, in any of the selected tables.
+
+## Syntax
+
+```console
+nodetool [(-h <host> | --host <host>)] [(-p <port> | --port <port>)] cluster snapshot
+            [(-t <tag> | --tag <tag>)]
+            [--table <table>[,<table>...]]
+            [<keyspace>...]
+```
+
+ScyllaDB nodetool cluster snapshot command supports the following options:
+
+- `-t` `--tag` sets the name of the snapshot. By default, the snapshot is named after the current time, in milliseconds since the Unix epoch.
+
+  For example:
+  ```default
+  nodetool cluster snapshot --tag mysnapshot mykeyspace
+  ```
+- `--table` takes the snapshot of a specific table, or of a comma-separated list of tables. You must specify one and only one keyspace when using this option.
+  The default is all tables in the keyspace, including materialized views and the tables that back secondary indexes.
+
+  For example:
+  ```default
+  nodetool cluster snapshot --table team_roster,team_players mykeyspace
+  ```
+- `keyspaces` takes the snapshot of a specific keyspace, or of a list of space-delimited keyspace names. If no keyspace is specified,
+  the command includes all keyspaces, including the system keyspaces, which use local replication, so it fails. Always specify the keyspaces.
+
+  For example:
+  ```default
+  nodetool cluster snapshot --tag mysnapshot mykeyspace yourkeyspace
+  ```
+
+See also [Cluster-wide backup](https://docs.scylladb.com/manual/stable/operating-scylla/procedures/backup-restore/backup.md#backup-cluster-wide-backup).
 
 
 # snapshots.md

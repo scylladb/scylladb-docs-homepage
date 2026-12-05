@@ -395,7 +395,12 @@
 <span class="n">simple_selection</span><span class="p">:</span> <span class="o">`</span><span class="n">column_name</span><span class="o">`</span>
                 <span class="p">:</span> <span class="o">|</span> <span class="o">`</span><span class="n">column_name</span><span class="o">`</span> <span class="s1">'['</span> <span class="o">`</span><span class="n">term</span><span class="o">`</span> <span class="s1">']'</span>
                 <span class="p">:</span> <span class="o">|</span> <span class="o">`</span><span class="n">column_name</span><span class="o">`</span> <span class="s1">'.'</span> <span class="o">`</span><span class="n">field_name</span><span class="o">`</span>
-<span class="n">condition</span><span class="p">:</span> <span class="o">`</span><span class="n">simple_selection</span><span class="o">`</span> <span class="o">`</span><span class="n">operator</span><span class="o">`</span> <span class="o">`</span><span class="n">term</span><span class="o">`</span>
+<span class="n">condition</span><span class="p">:</span> <span class="o">`</span><span class="n">simple_selection</span><span class="o">`</span> <span class="o">`</span><span class="n">condition_operator</span><span class="o">`</span> <span class="o">`</span><span class="n">term</span><span class="o">`</span>
+         <span class="p">:</span> <span class="o">|</span> <span class="o">`</span><span class="n">simple_selection</span><span class="o">`</span> <span class="p">[</span> <span class="k">NOT</span> <span class="p">]</span> <span class="k">IN</span> <span class="p">(</span> <span class="s1">'('</span> <span class="p">[</span> <span class="o">`</span><span class="n">term</span><span class="o">`</span> <span class="p">(</span> <span class="s1">','</span> <span class="o">`</span><span class="n">term</span><span class="o">`</span> <span class="p">)</span><span class="o">*</span> <span class="p">]</span> <span class="s1">')'</span> <span class="o">|</span> <span class="o">`</span><span class="n">bind_marker</span><span class="o">`</span> <span class="p">)</span>
+         <span class="p">:</span> <span class="o">|</span> <span class="o">`</span><span class="n">column_name</span><span class="o">`</span> <span class="p">(</span> <span class="k">CONTAINS</span> <span class="o">|</span> <span class="k">CONTAINS</span> <span class="k">KEY</span> <span class="p">)</span> <span class="o">`</span><span class="n">term</span><span class="o">`</span>
+         <span class="p">:</span> <span class="o">|</span> <span class="o">`</span><span class="n">simple_selection</span><span class="o">`</span> <span class="k">IS</span> <span class="p">[</span> <span class="k">NOT</span> <span class="p">]</span> <span class="k">NULL</span>
+         <span class="p">:</span> <span class="o">|</span> <span class="s1">'('</span> <span class="o">`</span><span class="n">condition</span><span class="o">`</span> <span class="s1">')'</span>
+<span class="n">condition_operator</span><span class="p">:</span> <span class="s1">'='</span> <span class="o">|</span> <span class="s1">'&lt;'</span> <span class="o">|</span> <span class="s1">'&gt;'</span> <span class="o">|</span> <span class="s1">'&lt;='</span> <span class="o">|</span> <span class="s1">'&gt;='</span> <span class="o">|</span> <span class="s1">'!='</span> <span class="o">|</span> <span class="k">LIKE</span>
 </pre></div>
 </div>
 <p>For instance:</p>
@@ -441,6 +446,10 @@ operations allowed on counters. See the section on <a class="reference internal"
 unless the conditions are met. Each such <code class="docutils literal notranslate"><span class="pre">UPDATE</span></code> gets a globally unique timestamp.
 But, please note that using <code class="docutils literal notranslate"><span class="pre">IF</span></code> conditions will incur a non-negligible performance
 cost (internally, Paxos will be used), so this should be used sparingly.</p>
+<p>A condition tests a column, a collection element or a field of a user-defined type. <code class="docutils literal notranslate"><span class="pre">CONTAINS</span></code> and
+<code class="docutils literal notranslate"><span class="pre">CONTAINS</span> <span class="pre">KEY</span></code> test a whole collection column, and their operand cannot be null. In a condition, <code class="docutils literal notranslate"><span class="pre">IS</span> <span class="pre">NULL</span></code> behaves
+like <code class="docutils literal notranslate"><span class="pre">=</span> <span class="pre">NULL</span></code>, and <code class="docutils literal notranslate"><span class="pre">IS</span> <span class="pre">NOT</span> <span class="pre">NULL</span></code> like <code class="docutils literal notranslate"><span class="pre">!=</span> <span class="pre">NULL</span></code>. A condition on <code class="docutils literal notranslate"><span class="pre">token()</span></code>, on several columns at once, or on a
+function call is not allowed.</p>
 <p><a class="reference internal" href="../index.html"><span class="doc">Apache Cassandra Query Language (CQL) Reference</span></a></p>
 <p>Copyright</p>
 <p>© 2016, The Apache Software Foundation.</p>
@@ -1065,7 +1074,7 @@ cost (internally, Paxos will be used), so this should be used sparingly.</p>
             
                 <div class="footer-bottom__last-updated">
                     
-                        Last updated on 14 Aug 2023.
+                        Last updated on 17 Nov 2026.
                     
                 </div>
             

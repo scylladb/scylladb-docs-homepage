@@ -700,8 +700,23 @@ Scylla. The result of the comparison, for both <code class="docutils literal not
 <div class="highlight-cql notranslate"><div class="highlight"><pre><span></span><span class="k">IF</span> <span class="n">some_column</span> <span class="k">LIKE</span> <span class="p">:</span><span class="n">pattern</span>
 </pre></div>
 </div>
-<p>is an error if <code class="docutils literal notranslate"><span class="pre">:pattern</span></code> is <code class="docutils literal notranslate"><span class="pre">NULL</span></code> on Cassandra, but is accepted by
-Scylla. The result of the pattern match is <code class="docutils literal notranslate"><span class="pre">FALSE</span></code>.</p>
+<p>is accepted by Scylla even if <code class="docutils literal notranslate"><span class="pre">:pattern</span></code> is <code class="docutils literal notranslate"><span class="pre">NULL</span></code>. The result of the
+pattern match is then <code class="docutils literal notranslate"><span class="pre">FALSE</span></code>. Cassandra doesn’t accept <code class="docutils literal notranslate"><span class="pre">LIKE</span></code> in an IF
+clause at all.</p>
+</section>
+<section id="conditions-in-lwt-if-clauses">
+<h2>Conditions in LWT IF clauses<a class="headerlink" href="#conditions-in-lwt-if-clauses" title="Link to this heading">¶</a></h2>
+<p>Beyond the conditions Cassandra accepts in an LWT <code class="docutils literal notranslate"><span class="pre">IF</span></code> clause, ScyllaDB
+accepts <code class="docutils literal notranslate"><span class="pre">NOT</span> <span class="pre">IN</span></code>, <code class="docutils literal notranslate"><span class="pre">LIKE</span></code>, <code class="docutils literal notranslate"><span class="pre">IS</span> <span class="pre">NULL</span></code>, <code class="docutils literal notranslate"><span class="pre">IS</span> <span class="pre">NOT</span> <span class="pre">NULL</span></code>, parenthesized
+conditions, and conditions on an element of a set:</p>
+<div class="highlight-cql notranslate"><div class="highlight"><pre><span></span><span class="k">UPDATE</span> <span class="n">t</span> <span class="k">SET</span> <span class="n">v</span> <span class="o">=</span> <span class="mf">1</span> <span class="k">WHERE</span> <span class="n">p</span> <span class="o">=</span> <span class="mf">0</span> <span class="k">IF</span> <span class="n">v</span> <span class="k">IS</span> <span class="k">NULL</span><span class="p">;</span>
+<span class="k">UPDATE</span> <span class="n">t</span> <span class="k">SET</span> <span class="n">v</span> <span class="o">=</span> <span class="mf">2</span> <span class="k">WHERE</span> <span class="n">p</span> <span class="o">=</span> <span class="mf">0</span> <span class="k">IF</span> <span class="p">(</span><span class="n">v</span> <span class="k">NOT</span> <span class="k">IN</span> <span class="p">(</span><span class="mf">3</span><span class="p">,</span> <span class="mf">4</span><span class="p">))</span> <span class="k">AND</span> <span class="n">m</span><span class="p">[</span><span class="mf">1</span><span class="p">]</span> <span class="k">NOT</span> <span class="k">IN</span> <span class="p">(</span><span class="mf">5</span><span class="p">,</span> <span class="mf">6</span><span class="p">);</span>
+<span class="k">UPDATE</span> <span class="n">t</span> <span class="k">SET</span> <span class="n">v</span> <span class="o">=</span> <span class="mf">3</span> <span class="k">WHERE</span> <span class="n">p</span> <span class="o">=</span> <span class="mf">0</span> <span class="k">IF</span> <span class="n">s</span><span class="p">[</span><span class="s1">'a'</span><span class="p">]</span> <span class="o">=</span> <span class="s1">'a'</span><span class="p">;</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">IS</span> <span class="pre">NULL</span></code> holds exactly when <code class="docutils literal notranslate"><span class="pre">=</span> <span class="pre">NULL</span></code> does, and <code class="docutils literal notranslate"><span class="pre">IS</span> <span class="pre">NOT</span> <span class="pre">NULL</span></code> when <code class="docutils literal notranslate"><span class="pre">!=</span> <span class="pre">NULL</span></code>
+does. An element <code class="docutils literal notranslate"><span class="pre">s[x]</span></code> of a set is <code class="docutils literal notranslate"><span class="pre">x</span></code> if the set contains <code class="docutils literal notranslate"><span class="pre">x</span></code>, and <code class="docutils literal notranslate"><span class="pre">NULL</span></code>
+otherwise.</p>
 <p>For more details, see:</p>
 <ul class="simple">
 <li><p><a class="reference internal" href="../features/lwt.html"><span class="std std-doc">Lightweight Transactions</span></a></p></li>
@@ -1172,6 +1187,7 @@ both features in the same table, or even the same row.</p>
 </li>
 <li><a class="reference internal" href="#null-is-valid-input-for-lwt-if-clause-element-access"><code class="docutils literal notranslate"><span class="pre">NULL</span></code> is valid input for LWT IF clause element access</a></li>
 <li><a class="reference internal" href="#null-is-valid-input-for-lwt-if-clause-like-patterns"><code class="docutils literal notranslate"><span class="pre">NULL</span></code> is valid input for LWT IF clause <code class="docutils literal notranslate"><span class="pre">LIKE</span></code> patterns</a></li>
+<li><a class="reference internal" href="#conditions-in-lwt-if-clauses">Conditions in LWT IF clauses</a></li>
 <li><a class="reference internal" href="#is-null-and-is-not-null-in-where-clause">IS NULL and IS NOT NULL in WHERE clause</a></li>
 <li><a class="reference internal" href="#reducefunc-for-uda">REDUCEFUNC for UDA</a><ul>
 <li><a class="reference internal" href="#behavior-of-bind-variables-references-with-the-same-name">Behavior of bind variables references with the same name</a></li>
@@ -1678,7 +1694,7 @@ both features in the same table, or even the same row.</p>
             
                 <div class="footer-bottom__last-updated">
                     
-                        Last updated on 18 Nov 2026.
+                        Last updated on 17 Nov 2026.
                     
                 </div>
             
