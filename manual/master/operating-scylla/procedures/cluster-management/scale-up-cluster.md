@@ -44,10 +44,8 @@ to avoid interrupting the availability of your application:
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl stop scylla
+   docker stop -t 900 some-scylla
    ```
-
-   (without stopping *some-scylla* container)
 3. Add cores
 4. Run `scylla_setup` to set ScyllaDB to the new HW configuration.
 5. Start the service
@@ -59,10 +57,8 @@ to avoid interrupting the availability of your application:
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl start scylla
+   docker start some-scylla
    ```
-
-   (with *some-scylla* container already running)
 
 #### NOTE
 Updating the number of cores will cause ScyllaDB to reshard the SSTables to match the new core number. This is done by compacting all of the data on disk at startup.

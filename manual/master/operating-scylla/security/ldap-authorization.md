@@ -125,10 +125,8 @@ Enables Scylla to use LDAP Authorization. LDAP will manage the roles, not Scylla
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl restart scylla
+   docker restart -t 900 some-scylla
    ```
-
-   (without restarting *some-scylla* container)
 
 ## Disable LDAP Authorization
 
@@ -143,10 +141,8 @@ Enables Scylla to use LDAP Authorization. LDAP will manage the roles, not Scylla
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl restart scylla
+   docker restart -t 900 some-scylla
    ```
-
-   (without restarting *some-scylla* container)
 
 ## Troubleshooting
 

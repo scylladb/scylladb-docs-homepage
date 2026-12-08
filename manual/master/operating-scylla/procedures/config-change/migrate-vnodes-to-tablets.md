@@ -222,10 +222,8 @@ vice versa. Do not confuse it with version upgrades/downgrades.
 
       Docker
       ```shell
-      docker exec -it some-scylla supervisorctl stop scylla
+      docker stop -t 900 some-scylla
       ```
-
-      (without stopping *some-scylla* container)
    5. Restart the node:
 
       Supported OS
@@ -239,10 +237,8 @@ vice versa. Do not confuse it with version upgrades/downgrades.
 
       Docker
       ```shell
-      docker exec -it some-scylla supervisorctl start scylla
+      docker start some-scylla
       ```
-
-      (with *some-scylla* container already running)
    6. Wait until the node is UP and has returned to the ScyllaDB cluster using [nodetool status](https://docs.scylladb.com/manual/master/operating-scylla/nodetool-commands/status.md).
       This operation may take a long time due to resharding. To monitor
       resharding progress, use the task manager API:
@@ -481,10 +477,8 @@ following:
 
          Docker
          ```shell
-         docker exec -it some-scylla supervisorctl stop scylla
+         docker stop -t 900 some-scylla
          ```
-
-         (without stopping *some-scylla* container)
       2. Restart the node:
 
          Supported OS
@@ -498,10 +492,8 @@ following:
 
          Docker
          ```shell
-         docker exec -it some-scylla supervisorctl start scylla
+         docker start some-scylla
          ```
-
-         (with *some-scylla* container already running)
       3. Wait until the node is UP and has returned to the ScyllaDB cluster using [nodetool status](https://docs.scylladb.com/manual/master/operating-scylla/nodetool-commands/status.md).
          This operation may take a long time due to resharding. To monitor
          resharding progress, use the task manager API:

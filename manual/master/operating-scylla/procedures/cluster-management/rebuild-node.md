@@ -20,10 +20,8 @@ To recover the data and rebuild the node, follow this procedure:
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl stop scylla
+   docker stop -t 900 some-scylla
    ```
-
-   (without stopping *some-scylla* container)
 4. If there are multiple disks, execute a RAID setup for the disks by running the following script: `/opt/scylladb/scylla-machine-image/scylla_create_devices`.
 5. Start ScyllaDB Server
 
@@ -34,9 +32,7 @@ To recover the data and rebuild the node, follow this procedure:
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl start scylla
+   docker start some-scylla
    ```
-
-   (with *some-scylla* container already running)
 6. Revert the `replace_node_first_boot` setting to what they were before you ran this procedure.
    For ease of use, you can comment out the `replace_node_first_boot` parameter.

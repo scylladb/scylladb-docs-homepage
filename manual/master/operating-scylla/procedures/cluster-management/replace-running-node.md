@@ -44,10 +44,8 @@ sudo systemctl stop scylla-server
 Docker
 
 ```shell
-docker exec -it some-scylla supervisorctl stop scylla
+docker stop -t 900 some-scylla
 ```
-
-(without stopping *some-scylla* container)
 
 1. Follow the [Replace a Dead Node in a ScyllaDB Cluster](https://docs.scylladb.com/manual/master/operating-scylla/procedures/cluster-management/replace-dead-node.md) procedure
 2. Verify that the node is successfully replaced using [nodetool status](https://docs.scylladb.com/manual/master/operating-scylla/nodetool-commands/status.md) command

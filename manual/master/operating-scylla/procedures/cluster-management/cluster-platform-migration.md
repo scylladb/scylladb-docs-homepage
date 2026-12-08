@@ -141,7 +141,7 @@ methods can be used:
 
    For Docker deployments:
    ```shell
-   docker exec -it <container-name> supervisorctl start scylla
+   docker start <container-name>
    ```
 5. Monitor the bootstrap process from an existing node:
    ```shell

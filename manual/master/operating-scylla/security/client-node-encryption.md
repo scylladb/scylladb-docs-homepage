@@ -30,10 +30,8 @@ If you are working on a new cluster skip steps 1 & 2.
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl stop scylla
+   docker stop -t 900 some-scylla
    ```
-
-   (without stopping *some-scylla* container)
 3. Edit `/etc/scylla/scylla.yaml` to modify the `client_encryption_options`.
 
    Available options are:
@@ -65,10 +63,8 @@ If you are working on a new cluster skip steps 1 & 2.
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl start scylla
+   docker start some-scylla
    ```
-
-   (with *some-scylla* container already running)
 5. To validate that encrypted connection to the node is enabled, check the logs using `journalctl _COMM=scylla`. You should see the following `message: storage_service - Enabling encrypted CQL connections between client and node`.
 
 ## Priority String and TLSv1.2/1.3 support

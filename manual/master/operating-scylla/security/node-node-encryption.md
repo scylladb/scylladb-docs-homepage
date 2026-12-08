@@ -44,10 +44,8 @@ To build a self-signed certificate chain, see [generating a self-signed certific
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl restart scylla
+   docker restart -t 900 some-scylla
    ```
-
-   (without restarting *some-scylla* container)
 
 Once `internode_encryption` or `client_encryption_options` is enabled
 (by being set to something other than none), the SSL / TLS certificates and key files specified in scylla.yaml

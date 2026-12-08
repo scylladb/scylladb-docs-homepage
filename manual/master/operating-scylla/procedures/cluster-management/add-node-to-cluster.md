@@ -66,10 +66,8 @@ the invariant is enforced for the keyspace, and the new node will be rejected if
 
    > Docker
    > ```shell
-   > docker exec -it some-scylla supervisorctl start scylla
+   > docker start some-scylla
    > ```
-
-   > (with *some-scylla* container already running)
 2. Verify that the nodes were added to the cluster using [nodetool status](https://docs.scylladb.com/manual/master/operating-scylla/nodetool-commands/status.md) command. Other nodes in the cluster will be streaming data to the new nodes, so the new nodes will be in Up Joining (UJ) status. Wait until the nodes’ status changes to Up Normal (UN) - the time depends on the data size and network bandwidth.
 
    **Example:**

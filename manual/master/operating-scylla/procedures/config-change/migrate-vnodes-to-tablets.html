@@ -617,10 +617,9 @@ upgrades which can reduce availability.</p>
 <div aria-label="Tabbed content" class="closeable" role="tablist"><button aria-controls="panel-0-U3VwcG9ydGVkIE9T" aria-selected="true" class="sphinx-tabs-tab group-tab" id="tab-0-U3VwcG9ydGVkIE9T" name="U3VwcG9ydGVkIE9T" role="tab" tabindex="0">Supported OS</button><button aria-controls="panel-0-RG9ja2Vy" aria-selected="false" class="sphinx-tabs-tab group-tab" id="tab-0-RG9ja2Vy" name="RG9ja2Vy" role="tab" tabindex="-1">Docker</button></div><div aria-labelledby="tab-0-U3VwcG9ydGVkIE9T" class="sphinx-tabs-panel group-tab" id="panel-0-U3VwcG9ydGVkIE9T" name="U3VwcG9ydGVkIE9T" role="tabpanel" tabindex="0"><div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>sudo<span class="w"> </span>systemctl<span class="w"> </span>stop<span class="w"> </span>scylla-server
 </pre></div>
 </div>
-</div><div aria-labelledby="tab-0-RG9ja2Vy" class="sphinx-tabs-panel group-tab" hidden="true" id="panel-0-RG9ja2Vy" name="RG9ja2Vy" role="tabpanel" tabindex="0"><div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-it<span class="w"> </span>some-scylla<span class="w"> </span>supervisorctl<span class="w"> </span>stop<span class="w"> </span>scylla
+</div><div aria-labelledby="tab-0-RG9ja2Vy" class="sphinx-tabs-panel group-tab" hidden="true" id="panel-0-RG9ja2Vy" name="RG9ja2Vy" role="tabpanel" tabindex="0"><div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>docker<span class="w"> </span>stop<span class="w"> </span>-t<span class="w"> </span><span class="m">900</span><span class="w"> </span>some-scylla
 </pre></div>
 </div>
-<p>(without stopping <em>some-scylla</em> container)</p>
 </div></div>
 </li>
 <li><p>Restart the node:</p>
@@ -631,10 +630,9 @@ upgrades which can reduce availability.</p>
 <p>The <code class="docutils literal notranslate"><span class="pre">--no-block</span></code> option makes the command return immediately
 instead of blocking until resharding completes, so that you can
 monitor its progress as described in the next step.</p>
-</div><div aria-labelledby="tab-1-RG9ja2Vy" class="sphinx-tabs-panel group-tab" hidden="true" id="panel-1-RG9ja2Vy" name="RG9ja2Vy" role="tabpanel" tabindex="0"><div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-it<span class="w"> </span>some-scylla<span class="w"> </span>supervisorctl<span class="w"> </span>start<span class="w"> </span>scylla
+</div><div aria-labelledby="tab-1-RG9ja2Vy" class="sphinx-tabs-panel group-tab" hidden="true" id="panel-1-RG9ja2Vy" name="RG9ja2Vy" role="tabpanel" tabindex="0"><div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>docker<span class="w"> </span>start<span class="w"> </span>some-scylla
 </pre></div>
 </div>
-<p>(with <em>some-scylla</em> container already running)</p>
 </div></div>
 </li>
 <li><p>Wait until the node is UP and has returned to the ScyllaDB cluster using <a class="reference internal" href="../../nodetool-commands/status.html"><span class="doc">nodetool status</span></a>.
@@ -871,10 +869,9 @@ downgrade:</p>
 <div aria-label="Tabbed content" class="closeable" role="tablist"><button aria-controls="panel-2-U3VwcG9ydGVkIE9T" aria-selected="true" class="sphinx-tabs-tab group-tab" id="tab-2-U3VwcG9ydGVkIE9T" name="U3VwcG9ydGVkIE9T" role="tab" tabindex="0">Supported OS</button><button aria-controls="panel-2-RG9ja2Vy" aria-selected="false" class="sphinx-tabs-tab group-tab" id="tab-2-RG9ja2Vy" name="RG9ja2Vy" role="tab" tabindex="-1">Docker</button></div><div aria-labelledby="tab-2-U3VwcG9ydGVkIE9T" class="sphinx-tabs-panel group-tab" id="panel-2-U3VwcG9ydGVkIE9T" name="U3VwcG9ydGVkIE9T" role="tabpanel" tabindex="0"><div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>sudo<span class="w"> </span>systemctl<span class="w"> </span>stop<span class="w"> </span>scylla-server
 </pre></div>
 </div>
-</div><div aria-labelledby="tab-2-RG9ja2Vy" class="sphinx-tabs-panel group-tab" hidden="true" id="panel-2-RG9ja2Vy" name="RG9ja2Vy" role="tabpanel" tabindex="0"><div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-it<span class="w"> </span>some-scylla<span class="w"> </span>supervisorctl<span class="w"> </span>stop<span class="w"> </span>scylla
+</div><div aria-labelledby="tab-2-RG9ja2Vy" class="sphinx-tabs-panel group-tab" hidden="true" id="panel-2-RG9ja2Vy" name="RG9ja2Vy" role="tabpanel" tabindex="0"><div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>docker<span class="w"> </span>stop<span class="w"> </span>-t<span class="w"> </span><span class="m">900</span><span class="w"> </span>some-scylla
 </pre></div>
 </div>
-<p>(without stopping <em>some-scylla</em> container)</p>
 </div></div>
 </li>
 <li><p>Restart the node:</p>
@@ -885,10 +882,9 @@ downgrade:</p>
 <p>The <code class="docutils literal notranslate"><span class="pre">--no-block</span></code> option makes the command return immediately
 instead of blocking until resharding completes, so that you can
 monitor its progress as described in the next step.</p>
-</div><div aria-labelledby="tab-3-RG9ja2Vy" class="sphinx-tabs-panel group-tab" hidden="true" id="panel-3-RG9ja2Vy" name="RG9ja2Vy" role="tabpanel" tabindex="0"><div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-it<span class="w"> </span>some-scylla<span class="w"> </span>supervisorctl<span class="w"> </span>start<span class="w"> </span>scylla
+</div><div aria-labelledby="tab-3-RG9ja2Vy" class="sphinx-tabs-panel group-tab" hidden="true" id="panel-3-RG9ja2Vy" name="RG9ja2Vy" role="tabpanel" tabindex="0"><div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>docker<span class="w"> </span>start<span class="w"> </span>some-scylla
 </pre></div>
 </div>
-<p>(with <em>some-scylla</em> container already running)</p>
 </div></div>
 </li>
 <li><p>Wait until the node is UP and has returned to the ScyllaDB cluster using <a class="reference internal" href="../../nodetool-commands/status.html"><span class="doc">nodetool status</span></a>.
@@ -1722,7 +1718,7 @@ storage mode of node it replaced.</p>
             
                 <div class="footer-bottom__last-updated">
                     
-                        Last updated on 20 Nov 2026.
+                        Last updated on 27 Sep 2026.
                     
                 </div>
             

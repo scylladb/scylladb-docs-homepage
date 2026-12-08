@@ -405,8 +405,9 @@ value set at a broader one:</p>
 <p>Each option supports a fixed set of scopes. Options that describe a table (such as
 <code class="docutils literal notranslate"><span class="pre">auto_repair_enabled</span></code>) can be set at <code class="docutils literal notranslate"><span class="pre">TABLE</span></code>, <code class="docutils literal notranslate"><span class="pre">KEYSPACE</span></code> and <code class="docutils literal notranslate"><span class="pre">CLUSTER</span></code> scope. Options that
 describe the cluster as a whole (such as <code class="docutils literal notranslate"><span class="pre">repair_hints_batchlog_flush_discard_unreplayed_hints</span></code>)
-can be set at <code class="docutils literal notranslate"><span class="pre">CLUSTER</span></code> scope only. No option currently supports the <code class="docutils literal notranslate"><span class="pre">DATACENTER</span></code>, <code class="docutils literal notranslate"><span class="pre">RACK</span></code> or
-<code class="docutils literal notranslate"><span class="pre">NODE</span></code> scopes.</p>
+can be set at <code class="docutils literal notranslate"><span class="pre">CLUSTER</span></code> scope only. Options that describe a node (such as
+<code class="docutils literal notranslate"><span class="pre">lsa_background_reclaim_goal_in_mb</span></code>) can be set at <code class="docutils literal notranslate"><span class="pre">NODE</span></code>, <code class="docutils literal notranslate"><span class="pre">RACK</span></code>, <code class="docutils literal notranslate"><span class="pre">DATACENTER</span></code> and
+<code class="docutils literal notranslate"><span class="pre">CLUSTER</span></code> scope.</p>
 <p>Each scope stores only the values that were explicitly set there. The <em>effective</em> value of an
 option for a table is the value stored at the narrowest scope that has one: the table’s own value
 if it has one, otherwise the keyspace’s, otherwise the cluster’s. If no scope stores a value, the
@@ -437,7 +438,15 @@ in the same <code class="docutils literal notranslate"><span class="pre">ALTER</
 <div class="highlight-cql notranslate"><div class="highlight"><pre><span></span><span class="k">ALTER</span> <span class="n">CLUSTER</span> <span class="k">WITH</span> <span class="n">auto_repair_enabled</span> <span class="o">=</span> <span class="n">true</span><span class="p">;</span>
 </pre></div>
 </div>
-<p>The statements for the node-oriented scopes exist for options that will support them:</p>
+<p>A node-oriented option is set for the whole cluster with <code class="docutils literal notranslate"><span class="pre">ALTER</span> <span class="pre">CLUSTER</span></code>, or for a datacenter, a
+rack or a node with <code class="docutils literal notranslate"><span class="pre">ALTER</span> <span class="pre">DATACENTER</span></code>, <code class="docutils literal notranslate"><span class="pre">ALTER</span> <span class="pre">RACK</span></code> or <code class="docutils literal notranslate"><span class="pre">ALTER</span> <span class="pre">NODE</span></code>:</p>
+<div class="highlight-cql notranslate"><div class="highlight"><pre><span></span><span class="k">ALTER</span> <span class="n">CLUSTER</span> <span class="k">WITH</span> <span class="n">lsa_background_reclaim_goal_in_mb</span> <span class="o">=</span> <span class="mf">100</span><span class="p">;</span>
+<span class="k">ALTER</span> <span class="n">DATACENTER</span> <span class="n">dc1</span> <span class="k">WITH</span> <span class="n">lsa_background_reclaim_goal_in_mb</span> <span class="o">=</span> <span class="mf">200</span><span class="p">;</span>
+<span class="k">ALTER</span> <span class="n">RACK</span> <span class="n">dc1</span> <span class="n">rack1</span> <span class="k">WITH</span> <span class="n">lsa_background_reclaim_goal_in_mb</span> <span class="o">=</span> <span class="mf">300</span><span class="p">;</span>
+<span class="k">ALTER</span> <span class="n">NODE</span> <span class="m">7f4d8b1e-1c2a-4f3b-9e6d-0a1b2c3d4e5f</span> <span class="k">WITH</span> <span class="n">lsa_background_reclaim_goal_in_mb</span> <span class="o">=</span> <span class="mf">0</span><span class="p">;</span>
+</pre></div>
+</div>
+<p>The syntax of these statements is:</p>
 <div class="highlight-cql notranslate"><div class="highlight"><pre><span></span><span class="n">alter_cluster_statement</span><span class="p">:</span>    <span class="k">ALTER</span> <span class="n">CLUSTER</span> <span class="k">WITH</span> <span class="o">`</span><span class="n">option</span><span class="o">`</span> <span class="s1">'='</span> <span class="o">`</span><span class="n">value</span><span class="o">`</span>
 <span class="n">alter_datacenter_statement</span><span class="p">:</span> <span class="k">ALTER</span> <span class="n">DATACENTER</span> <span class="o">`</span><span class="n">datacenter_name</span><span class="o">`</span> <span class="k">WITH</span> <span class="o">`</span><span class="n">option</span><span class="o">`</span> <span class="s1">'='</span> <span class="o">`</span><span class="n">value</span><span class="o">`</span>
 <span class="n">alter_rack_statement</span><span class="p">:</span>       <span class="k">ALTER</span> <span class="n">RACK</span> <span class="o">`</span><span class="n">datacenter_name</span><span class="o">`</span> <span class="o">`</span><span class="n">rack_name</span><span class="o">`</span> <span class="k">WITH</span> <span class="o">`</span><span class="n">option</span><span class="o">`</span> <span class="s1">'='</span> <span class="o">`</span><span class="n">value</span><span class="o">`</span>
@@ -584,6 +593,14 @@ that knows the option.</p></td>
 user types each add a level. Accepts <code class="docutils literal notranslate"><span class="pre">1</span></code> to <code class="docutils literal notranslate"><span class="pre">4294967295</span></code>. Default: <code class="docutils literal notranslate"><span class="pre">32</span></code>.
 Raise the limit only for an existing schema with deeper types, and only to the depth of
 those types. A type nested much deeper can crash a node.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">lsa_background_reclaim_goal_in_mb</span></code></p></td>
+<td><p>integer</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">CLUSTER</span></code>, <code class="docutils literal notranslate"><span class="pre">DATACENTER</span></code>, <code class="docutils literal notranslate"><span class="pre">RACK</span></code>, <code class="docutils literal notranslate"><span class="pre">NODE</span></code></p></td>
+<td><p>Amount of free memory per shard, in MiB, which the background memory reclaimer tries to
+maintain, so that allocations do not have to reclaim memory synchronously. Must be <code class="docutils literal notranslate"><span class="pre">0</span></code> or
+greater; a value above the shard’s memory is capped at it. <code class="docutils literal notranslate"><span class="pre">0</span></code> disables background
+reclaiming. Default: <code class="docutils literal notranslate"><span class="pre">60</span></code>.</p></td>
 </tr>
 </tbody>
 </table>
@@ -1253,7 +1270,7 @@ a stored value, each node uses its <code class="docutils literal notranslate"><s
             
                 <div class="footer-bottom__last-updated">
                     
-                        Last updated on 26 Oct 2026.
+                        Last updated on 07 Oct 2026.
                     
                 </div>
             

@@ -64,10 +64,8 @@ sudo systemctl start scylla-server
 Docker
 
 ```shell
-docker exec -it some-scylla supervisorctl start scylla
+docker start some-scylla
 ```
-
-(with *some-scylla* container already running)
 
 1. Verify ScyllaDB node is working
 

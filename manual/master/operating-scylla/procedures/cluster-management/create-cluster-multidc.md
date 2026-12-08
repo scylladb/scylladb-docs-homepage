@@ -75,10 +75,8 @@ sudo systemctl start scylla-server
 Docker
 
 ```shell
-docker exec -it some-scylla supervisorctl start scylla
+docker start some-scylla
 ```
-
-(with *some-scylla* container already running)
 
 5. Verify that the nodes have been added to the cluster using
 `nodetool status`.
@@ -184,10 +182,8 @@ sudo systemctl start scylla-server
 Docker
 
 ```shell
-docker exec -it some-scylla supervisorctl start scylla
+docker start some-scylla
 ```
-
-(with *some-scylla* container already running)
 
 1. Verify that the nodes have been added to the cluster by using the `nodetool status` command.
 

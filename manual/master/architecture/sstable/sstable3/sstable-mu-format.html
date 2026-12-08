@@ -387,7 +387,7 @@
 
                     <section id="sstable-mu-format-physical-index-positions">
 <span id="sstable-mu-format"></span><h1>SSTable mu Format: Physical Index Positions<a class="headerlink" href="#sstable-mu-format-physical-index-positions" title="Link to this heading">¶</a></h1>
-<p>The <code class="docutils literal notranslate"><span class="pre">mu</span></code> format is the <code class="docutils literal notranslate"><span class="pre">mt</span></code> format with five changes. The first three
+<p>The <code class="docutils literal notranslate"><span class="pre">mu</span></code> format is the <code class="docutils literal notranslate"><span class="pre">mt</span></code> format with six changes. The first three
 apply only to compressed SSTables:</p>
 <ul class="simple">
 <li><p>Each compressed chunk in <code class="docutils literal notranslate"><span class="pre">Data.db</span></code> stores its own length, in a header and
@@ -399,12 +399,15 @@ in the compressed file, not in the uncompressed data.</p></li>
 CRC32 of the page and a table of the <code class="docutils literal notranslate"><span class="pre">Data.db</span></code> chunks that the page refers
 to.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">Scylla.db</span></code> always contains the <code class="docutils literal notranslate"><span class="pre">incompatible_features</span></code> subcomponent.</p></li>
+<li><p>The cells of a row in <code class="docutils literal notranslate"><span class="pre">Data.db</span></code> are in the order of the columns in the
+serialization header. Complex columns aren’t moved after simple columns.</p></li>
 </ul>
 <p>With the first three changes, a reader can find any row without the chunk
 offsets from <code class="docutils literal notranslate"><span class="pre">CompressionInfo.db</span></code>. Thus, it does not need to keep those
 offsets in memory.</p>
 <p>An uncompressed <code class="docutils literal notranslate"><span class="pre">mu</span></code> SSTable differs from an uncompressed <code class="docutils literal notranslate"><span class="pre">mt</span></code> SSTable in
-<code class="docutils literal notranslate"><span class="pre">Scylla.db</span></code> and in the page footers of <code class="docutils literal notranslate"><span class="pre">Partitions.db</span></code> and <code class="docutils literal notranslate"><span class="pre">Rows.db</span></code>.
+<code class="docutils literal notranslate"><span class="pre">Scylla.db</span></code>, in the page footers of <code class="docutils literal notranslate"><span class="pre">Partitions.db</span></code> and <code class="docutils literal notranslate"><span class="pre">Rows.db</span></code>, and in
+the order of the cells in <code class="docutils literal notranslate"><span class="pre">Data.db</span></code>.
 All components not described on this page are identical to <code class="docutils literal notranslate"><span class="pre">mt</span></code>.</p>
 <section id="notation-and-parameters">
 <h2>Notation and parameters<a class="headerlink" href="#notation-and-parameters" title="Link to this heading">¶</a></h2>
@@ -777,6 +780,18 @@ doesn’t make the index larger. Within a page, the writer stores each chunk in
 one slot only.</p>
 </section>
 </section>
+<section id="data-db-column-order">
+<h2>Data.db: column order<a class="headerlink" href="#data-db-column-order" title="Link to this heading">¶</a></h2>
+<p>In <code class="docutils literal notranslate"><span class="pre">mt</span></code>, as in Cassandra, a row lists the cells of all simple (single-cell)
+columns first, and then the cells of all complex (multi-cell) columns, such as
+non-frozen collections and non-frozen user-defined types. Each group keeps the
+order of the serialization header. The bitmap or indices of missing columns
+use the same order.</p>
+<p>In <code class="docutils literal notranslate"><span class="pre">mu</span></code>, the cells of a row, and the missing columns, follow the order of the
+columns in the serialization header, with no grouping. The current writer
+writes the columns of the header in the order of their names, as the schema
+sorts them. This holds for static rows and for regular rows.</p>
+</section>
 <section id="scylla-db-incompatible-features">
 <h2>Scylla.db: incompatible features<a class="headerlink" href="#scylla-db-incompatible-features" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">Scylla.db</span></code> of a <code class="docutils literal notranslate"><span class="pre">mu</span></code> SSTable always contains the <code class="docutils literal notranslate"><span class="pre">incompatible_features</span></code>
@@ -931,6 +946,7 @@ writer must not set feature bits in an earlier format.</p>
 <li><a class="reference internal" href="#partitions-db-partition-index-payload">Partitions.db: partition index payload</a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#data-db-column-order">Data.db: column order</a></li>
 <li><a class="reference internal" href="#scylla-db-incompatible-features">Scylla.db: incompatible features</a></li>
 </ul>
 </li>
@@ -1427,7 +1443,7 @@ writer must not set feature bits in an earlier format.</p>
             
                 <div class="footer-bottom__last-updated">
                     
-                        Last updated on 16 Oct 2026.
+                        Last updated on 02 Dec 2026.
                     
                 </div>
             

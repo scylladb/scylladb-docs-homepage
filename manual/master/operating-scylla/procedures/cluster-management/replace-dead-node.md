@@ -81,10 +81,8 @@ Login to one of the nodes in the cluster with the UN status. Collect the followi
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl start scylla
+   docker start some-scylla
    ```
-
-   (with *some-scylla* container already running)
 5. Verify that the node has been added to the cluster using `nodetool status` command.
 
    For example:
@@ -171,10 +169,8 @@ In this case, the node’s data will be cleaned after restart. To remedy this, y
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl stop scylla
+   docker stop -t 900 some-scylla
    ```
-
-   (without stopping *some-scylla* container)
 2. Run the following command, remembering not to mount an invalid RAID disk after reboot:
    ```none
    sudo sed -e '/.*scylla/s/^/#/g' -i /etc/fstab
@@ -196,9 +192,7 @@ In this case, the node’s data will be cleaned after restart. To remedy this, y
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl start scylla
+   docker start some-scylla
    ```
-
-   (with *some-scylla* container already running)
 
 Sometimes the public/ private IP of instance is changed after restart. If so refer to the Replace [Procedure]() above.

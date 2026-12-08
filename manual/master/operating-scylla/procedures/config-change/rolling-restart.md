@@ -19,10 +19,8 @@ sudo systemctl stop scylla-server
 Docker
 
 ```shell
-docker exec -it some-scylla supervisorctl stop scylla
+docker stop -t 900 some-scylla
 ```
-
-(without stopping *some-scylla* container)
 
 1. Update the relevant configuration file, for example, scylla.yaml the file can be found under `/etc/scylla/`.
 2. Start the ScyllaDB node.
@@ -36,10 +34,8 @@ sudo systemctl start scylla-server
 Docker
 
 ```shell
-docker exec -it some-scylla supervisorctl start scylla
+docker start some-scylla
 ```
-
-(with *some-scylla* container already running)
 
 1. Verify the node is up and has returned to the ScyllaDB cluster using [nodetool status](https://docs.scylladb.com/manual/master/operating-scylla/nodetool-commands/status.md).
 2. Repeat this procedure for all the relevant nodes in the cluster.

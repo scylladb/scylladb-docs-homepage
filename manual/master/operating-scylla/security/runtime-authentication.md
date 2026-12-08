@@ -22,10 +22,8 @@ This procedure allows you to enable authentication on a live ScyllaDB cluster wi
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl restart scylla
+   docker restart -t 900 some-scylla
    ```
-
-   (without restarting *some-scylla* container)
 4. Login over the maintenance socket and create an authenticated user with strong password.
 
    See [Setting Up a Superuser Using the Maintenance Socket](https://docs.scylladb.com/manual/master/operating-scylla/security/create-superuser.md#create-superuser-using-maintenance-socket) for instructions.
@@ -57,10 +55,8 @@ This procedure allows you to enable authentication on a live ScyllaDB cluster wi
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl restart scylla
+   docker restart -t 900 some-scylla
    ```
-
-   (without restarting *some-scylla* container)
 7. Verify that all the client applications are working correctly with authentication enabled.
 
 ## Disable Authentication Without Downtime
@@ -90,8 +86,6 @@ This procedure allows you to disable authentication on a live ScyllaDB cluster w
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl restart scylla
+   docker restart -t 900 some-scylla
    ```
-
-   (without restarting *some-scylla* container)
 5. Verify that all the client applications are working correctly with authentication disabled.

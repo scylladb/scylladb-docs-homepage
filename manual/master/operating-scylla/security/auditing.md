@@ -260,10 +260,8 @@ sudo systemctl restart scylla-server
 Docker
 
 ```shell
-docker exec -it some-scylla supervisorctl restart scylla
+docker restart -t 900 some-scylla
 ```
-
-(without restarting *some-scylla* container)
 
 By default, audit messages are written to the same destination as ScyllaDB [logging](https://docs.scylladb.com/manual/master/getting-started/logging.md), with `scylla-audit` as the process name.
 
@@ -339,10 +337,8 @@ The schema of `audit.audit_log` has been migrated in the 2024.2 version from `Si
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl restart scylla
+   docker restart -t 900 some-scylla
    ```
-
-   (without restarting *some-scylla* container)
 
    Table output example (CQL drop table):
    ```shell

@@ -44,10 +44,8 @@ If the dead node’s IP address is in the seeds list, it needs to be replaced.
 
    > Docker
    > ```shell
-   > docker exec -it some-scylla supervisorctl restart scylla
+   > docker restart -t 900 some-scylla
    > ```
-
-   > (without restarting *some-scylla* container)
 
    > #### NOTE
    > This operation needs to be performed on all the nodes in the cluster. For this reason, you need to orchestrate the procedure so that only a small number of nodes are restarted simultaneously.

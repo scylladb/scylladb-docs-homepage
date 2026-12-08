@@ -481,12 +481,13 @@
 </pre></div>
 </div>
 </section>
-<section id="restarting-scylladb-from-within-the-running-node">
-<h3>Restarting ScyllaDB from within the Running Node<a class="headerlink" href="#restarting-scylladb-from-within-the-running-node" title="Link to this heading">¶</a></h3>
-<p>The Docker image uses <code class="docutils literal notranslate"><span class="pre">supervisord</span></code> to manage ScyllaDB processes. You can restart ScyllaDB in a Docker container using:</p>
-<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">docker exec -it some-scylla supervisorctl restart scylla</span>
+<section id="restarting-scylladb">
+<h3>Restarting ScyllaDB<a class="headerlink" href="#restarting-scylladb" title="Link to this heading">¶</a></h3>
+<p>ScyllaDB runs as the container’s main process, so restarting ScyllaDB means restarting the container:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">docker restart -t 900 some-scylla</span>
 </pre></div>
 </div>
+<p>The <code class="docutils literal notranslate"><span class="pre">-t</span> <span class="pre">900</span></code> option gives ScyllaDB up to 900 seconds to shut down gracefully; without it, Docker sends SIGKILL after 10 seconds.</p>
 </section>
 <section id="configuring-a-data-volume-for-storage">
 <h3>Configuring a Data Volume for Storage<a class="headerlink" href="#configuring-a-data-volume-for-storage" title="Link to this heading">¶</a></h3>
@@ -789,7 +790,7 @@
 <li><a class="reference internal" href="#checking-server-status-with-nodetool">Checking Server Status with Nodetool</a></li>
 <li><a class="reference internal" href="#using-cqlsh">Using cqlsh</a></li>
 <li><a class="reference internal" href="#starting-a-cluster">Starting a Cluster</a></li>
-<li><a class="reference internal" href="#restarting-scylladb-from-within-the-running-node">Restarting ScyllaDB from within the Running Node</a></li>
+<li><a class="reference internal" href="#restarting-scylladb">Restarting ScyllaDB</a></li>
 <li><a class="reference internal" href="#configuring-a-data-volume-for-storage">Configuring a Data Volume for Storage</a></li>
 </ul>
 </li>
@@ -1312,7 +1313,7 @@
             
                 <div class="footer-bottom__last-updated">
                     
-                        Last updated on 13 Mar 2025.
+                        Last updated on 27 Sep 2026.
                     
                 </div>
             

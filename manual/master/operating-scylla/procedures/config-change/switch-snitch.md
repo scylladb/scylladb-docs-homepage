@@ -30,10 +30,8 @@ sudo systemctl stop scylla-server
 Docker
 
 ```shell
-docker exec -it some-scylla supervisorctl stop scylla
+docker stop -t 900 some-scylla
 ```
-
-(without stopping *some-scylla* container)
 
 1. In the `scylla.yaml` file edit the endpoint_snitch. The file can be found under `/etc/scylla/`. Change the endpoint_snitch to all the nodes in the cluster.
 
@@ -58,9 +56,7 @@ sudo systemctl start scylla-server
 Docker
 
 ```shell
-docker exec -it some-scylla supervisorctl start scylla
+docker start some-scylla
 ```
-
-(with *some-scylla* container already running)
 
 1. Run full repair (consult with the table above if this action is needed).

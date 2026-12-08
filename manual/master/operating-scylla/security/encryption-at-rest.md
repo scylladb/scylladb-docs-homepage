@@ -468,10 +468,8 @@ to encrypt tables or system information, add the KMIP server information to the
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl restart scylla
+   docker restart -t 900 some-scylla
    ```
-
-   (without restarting *some-scylla* container)
 
 <a id="encryption-at-rest-set-kms"></a>
 
@@ -613,10 +611,8 @@ Before configuring AWS KMS integration, ensure you have:
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl restart scylla
+   docker restart -t 900 some-scylla
    ```
-
-   (without restarting *some-scylla* container)
 
 <a id="encryption-at-rest-set-gcp"></a>
 
@@ -738,10 +734,8 @@ Before configuring GCP KMS integration, ensure you have:
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl restart scylla
+   docker restart -t 900 some-scylla
    ```
-
-   (without restarting *some-scylla* container)
 
 <a id="encryption-at-rest-set-azure"></a>
 
@@ -856,10 +850,8 @@ sudo systemctl restart scylla-server
 Docker
 
 ```shell
-docker exec -it some-scylla supervisorctl restart scylla
+docker restart -t 900 some-scylla
 ```
-
-(without restarting *some-scylla* container)
 
 ## Encrypt Tables
 
@@ -1102,10 +1094,8 @@ Azure Key Provider
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl restart scylla
+   docker restart -t 900 some-scylla
    ```
-
-   (without restarting *some-scylla* container)
 
 <a id="ear-create-table"></a>
 
@@ -1156,10 +1146,8 @@ commands on each node:
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl restart scylla
+   docker restart -t 900 some-scylla
    ```
-
-   (without restarting *some-scylla* container)
 
 ### Encrypt a New Table
 
@@ -1873,10 +1861,9 @@ Azure Key Provider
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl restart scylla
+   docker restart -t 900 some-scylla
    ```
 
-   (without restarting *some-scylla* container)
    <!-- wasn't able to test this successfully -->
 
 ## Rotate Encryption Keys
@@ -1925,10 +1912,8 @@ Local Key Provider
 
       Docker
       ```shell
-      docker exec -it some-scylla supervisorctl restart scylla
+      docker restart -t 900 some-scylla
       ```
-
-      (without restarting *some-scylla* container)
 
 Supported OS
 
@@ -1939,10 +1924,8 @@ sudo systemctl restart scylla-server
 Docker
 
 ```shell
-docker exec -it some-scylla supervisorctl restart scylla
+docker restart -t 900 some-scylla
 ```
-
-(without restarting *some-scylla* container)
 
 > 1. Repeat on all nodes.
 1. In the schema of any desired table, point the `secret_key_file`
@@ -2014,10 +1997,8 @@ KMIP Key Provider
 
      Docker
      ```shell
-     docker exec -it some-scylla supervisorctl restart scylla
+     docker restart -t 900 some-scylla
      ```
-
-     (without restarting *some-scylla* container)
 
 Supported OS
 
@@ -2028,10 +2009,8 @@ sudo systemctl restart scylla-server
 Docker
 
 ```shell
-docker exec -it some-scylla supervisorctl restart scylla
+docker restart -t 900 some-scylla
 ```
-
-(without restarting *some-scylla* container)
 
 1. Optionally, force the upgrade of all SSTables by running [nodetool upgradesstables](https://docs.scylladb.com/manual/master/operating-scylla/nodetool-commands/upgradesstables.md) on each node.
    This will re-encrypt old SSTables with the new key. If you do not run
@@ -2082,10 +2061,8 @@ run the following steps on each node:
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl restart scylla
+   docker restart -t 900 some-scylla
    ```
-
-   (without restarting *some-scylla* container)
 
 Supported OS
 
@@ -2096,10 +2073,8 @@ sudo systemctl restart scylla-server
 Docker
 
 ```shell
-docker exec -it some-scylla supervisorctl restart scylla
+docker restart -t 900 some-scylla
 ```
-
-(without restarting *some-scylla* container)
 
 1. Force the upgrade of all SSTables with [nodetool upgradesstables](https://docs.scylladb.com/manual/master/operating-scylla/nodetool-commands/upgradesstables.md) to re-encrypt
    them with the new key version:
@@ -2142,10 +2117,8 @@ run the following steps on each node:
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl restart scylla
+   docker restart -t 900 some-scylla
    ```
-
-   (without restarting *some-scylla* container)
 
 Supported OS
 
@@ -2156,10 +2129,8 @@ sudo systemctl restart scylla-server
 Docker
 
 ```shell
-docker exec -it some-scylla supervisorctl restart scylla
+docker restart -t 900 some-scylla
 ```
-
-(without restarting *some-scylla* container)
 
 1. Force the upgrade of all SSTables with [nodetool upgradesstables](https://docs.scylladb.com/manual/master/operating-scylla/nodetool-commands/upgradesstables.md) to re-encrypt
    them with the new key version:
@@ -2204,10 +2175,8 @@ run the following steps on each node:
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl restart scylla
+   docker restart -t 900 some-scylla
    ```
-
-   (without restarting *some-scylla* container)
 
 Supported OS
 
@@ -2218,10 +2187,8 @@ sudo systemctl restart scylla-server
 Docker
 
 ```shell
-docker exec -it some-scylla supervisorctl restart scylla
+docker restart -t 900 some-scylla
 ```
-
-(without restarting *some-scylla* container)
 
 1. Force the upgrade of all SSTables with [nodetool upgradesstables](https://docs.scylladb.com/manual/master/operating-scylla/nodetool-commands/upgradesstables.md) to re-encrypt
    them with the new key version:

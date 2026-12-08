@@ -1379,10 +1379,8 @@ Make sure **all** your keyspaces are using `NetworkTopologyStrategy`. If this is
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl restart scylla
+   docker restart -t 900 some-scylla
    ```
-
-   (without restarting *some-scylla* container)
 4. For each node in the **new datacenter** edit the `scylla.yaml` file parameters listed below,
    the file can be found under `/etc/scylla/`.
    * **cluster_name** - Set the selected cluster_name.
@@ -1402,10 +1400,8 @@ Make sure **all** your keyspaces are using `NetworkTopologyStrategy`. If this is
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl start scylla
+   docker start some-scylla
    ```
-
-   (with *some-scylla* container already running)
 7. Verify that the nodes were added to the cluster using `nodetool status`.
 
    For example:
@@ -1633,10 +1629,8 @@ the invariant is enforced for the keyspace, and the new node will be rejected if
 
    > Docker
    > ```shell
-   > docker exec -it some-scylla supervisorctl start scylla
+   > docker start some-scylla
    > ```
-
-   > (with *some-scylla* container already running)
 2. Verify that the nodes were added to the cluster using [nodetool status](https://docs.scylladb.com/manual/master/operating-scylla/nodetool-commands/status.md) command. Other nodes in the cluster will be streaming data to the new nodes, so the new nodes will be in Up Joining (UJ) status. Wait until the nodes’ status changes to Up Normal (UN) - the time depends on the data size and network bandwidth.
 
    **Example:**
@@ -3427,10 +3421,8 @@ sudo systemctl restart scylla-server
 Docker
 
 ```shell
-docker exec -it some-scylla supervisorctl restart scylla
+docker restart -t 900 some-scylla
 ```
-
-(without restarting *some-scylla* container)
 
 By default, audit messages are written to the same destination as ScyllaDB [logging](https://docs.scylladb.com/manual/master/getting-started/logging.md), with `scylla-audit` as the process name.
 
@@ -3506,10 +3498,8 @@ The schema of `audit.audit_log` has been migrated in the 2024.2 version from `Si
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl restart scylla
+   docker restart -t 900 some-scylla
    ```
-
-   (without restarting *some-scylla* container)
 
    Table output example (CQL drop table):
    ```shell
@@ -3585,10 +3575,8 @@ If this downtime is not an option, you can follow the instructions in [Enable an
 
    > Docker
    > ```shell
-   > docker exec -it some-scylla supervisorctl restart scylla
+   > docker restart -t 900 some-scylla
    > ```
-
-   > (without restarting *some-scylla* container)
 3. Start cqlsh over the maintenance socket and create a new superuser. See [Setting Up a Superuser Using the Maintenance Socket](https://docs.scylladb.com/manual/master/operating-scylla/security/create-superuser.md#create-superuser-using-maintenance-socket) for instructions.
    > ```cql
    > cqlsh <maintenance_socket_path>
@@ -4666,7 +4654,7 @@ ScyllaDB nodetool cluster backup command supports the following options:
   #### WARNING
   Do not back up a snapshot again to a location it was already backed up to successfully.
   The snapshot is recorded as backed up to that location as a whole, not per table, so no further tables are uploaded,
-  and the command may fail. To back up other tables, or to back up the same tables again, take a new snapshot.
+  and the command fails. To back up other tables, or to back up the same tables again, take a new snapshot.
 
   For example:
   ```default
@@ -5444,13 +5432,15 @@ UN  172.17.0.3  177.48 KB  256     100.0%            097caff5-892d-412f-af78-11d
 UN  172.17.0.2  125 KB     256     100.0%            c1906b2b-ce0c-4890-a9d4-8c360f111ad0  rack1
 ```
 
-### Restarting ScyllaDB from within the Running Node
+### Restarting ScyllaDB
 
-The Docker image uses `supervisord` to manage ScyllaDB processes. You can restart ScyllaDB in a Docker container using:
+ScyllaDB runs as the container’s main process, so restarting ScyllaDB means restarting the container:
 
 ```console
-docker exec -it some-scylla supervisorctl restart scylla
+docker restart -t 900 some-scylla
 ```
+
+The `-t 900` option gives ScyllaDB up to 900 seconds to shut down gracefully; without it, Docker sends SIGKILL after 10 seconds.
 
 ### Configuring a Data Volume for Storage
 
@@ -9455,10 +9445,8 @@ sudo systemctl start scylla-server
 Docker
 
 ```shell
-docker exec -it some-scylla supervisorctl start scylla
+docker start some-scylla
 ```
-
-(with *some-scylla* container already running)
 
 1. Verify ScyllaDB node is working
 
@@ -9562,10 +9550,8 @@ In this case, the safest way is to stop the service, clean all of the data, and 
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl stop scylla
+   docker stop -t 900 some-scylla
    ```
-
-   (without stopping *some-scylla* container)
 2. Delete the Data and Commitlog folders.
    ```sh
    sudo rm -rf /var/lib/scylla/data
@@ -9582,10 +9568,8 @@ In this case, the safest way is to stop the service, clean all of the data, and 
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl start scylla
+   docker start some-scylla
    ```
-
-   (with *some-scylla* container already running)
 4. Run ‘nodetool status’ to verify all nodes are up and joined.
 
 ## Additional Topics
@@ -9652,10 +9636,8 @@ If you are working on a new cluster skip steps 1 & 2.
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl stop scylla
+   docker stop -t 900 some-scylla
    ```
-
-   (without stopping *some-scylla* container)
 3. Edit `/etc/scylla/scylla.yaml` to modify the `client_encryption_options`.
 
    Available options are:
@@ -9687,10 +9669,8 @@ If you are working on a new cluster skip steps 1 & 2.
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl start scylla
+   docker start some-scylla
    ```
-
-   (with *some-scylla* container already running)
 5. To validate that encrypted connection to the node is enabled, check the logs using `journalctl _COMM=scylla`. You should see the following `message: storage_service - Enabling encrypted CQL connections between client and node`.
 
 ## Priority String and TLSv1.2/1.3 support
@@ -10073,8 +10053,9 @@ value set at a broader one:
 Each option supports a fixed set of scopes. Options that describe a table (such as
 `auto_repair_enabled`) can be set at `TABLE`, `KEYSPACE` and `CLUSTER` scope. Options that
 describe the cluster as a whole (such as `repair_hints_batchlog_flush_discard_unreplayed_hints`)
-can be set at `CLUSTER` scope only. No option currently supports the `DATACENTER`, `RACK` or
-`NODE` scopes.
+can be set at `CLUSTER` scope only. Options that describe a node (such as
+`lsa_background_reclaim_goal_in_mb`) can be set at `NODE`, `RACK`, `DATACENTER` and
+`CLUSTER` scope.
 
 Each scope stores only the values that were explicitly set there. The *effective* value of an
 option for a table is the value stored at the narrowest scope that has one: the table’s own value
@@ -10114,7 +10095,17 @@ For the cluster as a whole, use `ALTER CLUSTER`:
 ALTER CLUSTER WITH auto_repair_enabled = true;
 ```
 
-The statements for the node-oriented scopes exist for options that will support them:
+A node-oriented option is set for the whole cluster with `ALTER CLUSTER`, or for a datacenter, a
+rack or a node with `ALTER DATACENTER`, `ALTER RACK` or `ALTER NODE`:
+
+```cql
+ALTER CLUSTER WITH lsa_background_reclaim_goal_in_mb = 100;
+ALTER DATACENTER dc1 WITH lsa_background_reclaim_goal_in_mb = 200;
+ALTER RACK dc1 rack1 WITH lsa_background_reclaim_goal_in_mb = 300;
+ALTER NODE 7f4d8b1e-1c2a-4f3b-9e6d-0a1b2c3d4e5f WITH lsa_background_reclaim_goal_in_mb = 0;
+```
+
+The syntax of these statements is:
 
 ```cql
 alter_cluster_statement:    ALTER CLUSTER WITH `option` '=' `value`
@@ -10208,14 +10199,15 @@ the target cluster may not support; replaying such a statement fails instead of 
 
 ## Available options
 
-| Option                                                 | Type    | Scopes                         | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-|--------------------------------------------------------|---------|--------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `auto_repair_enabled`                                  | boolean | `CLUSTER`, `KEYSPACE`, `TABLE` | Enable [automatic repair](https://docs.scylladb.com/manual/master/features/automatic-repair.md) for tablet-based tables. Default:<br/>`false`. Until the deprecated `auto_repair_enabled_default` option is removed, a node<br/>that sets it in `scylla.yaml` uses that value when no scope sets this option.                                                                                                                                                                                                                                                             |
-| `auto_repair_threshold_in_seconds`                     | integer | `CLUSTER`, `KEYSPACE`, `TABLE` | Time in seconds since the start of the last successful repair of a tablet after which it is<br/>eligible for automatic repair. A repair restricted to some hosts or datacenters does not count,<br/>and a tablet that was never repaired is eligible immediately. Must be `0` or greater;<br/>`0` disables time-based automatic repair. Default: `86400`. Until the deprecated<br/>`auto_repair_threshold_default_in_seconds` option is removed, a node that sets it in<br/>`scylla.yaml` uses that value when no scope sets this option.                                 |
-| `repair_hints_batchlog_flush_discard_unreplayed_hints` | boolean | `CLUSTER`                      | A repair of a table with `tombstone_gc` in `repair` mode waits for the hints written<br/>before it to be sent, and records no repair time if that times out. With this option on,<br/>such a timeout discards those hints, so that the next repair does not wait for them again.<br/>This drops every regular hint on the node, for all tables and destinations; a write<br/>acknowledged at consistency level `ANY` that only hints hold is lost. Hints for<br/>materialized views are never discarded. Default: `true`, in effect once every node knows<br/>the option. |
-| `auto_scrub_period_seconds`                            | integer | `CLUSTER`, `KEYSPACE`, `TABLE` | Schedule every sstable written or validated more than this many seconds ago for scrub.<br/>Accepts `0` or `3600` to `4294967295`. Default: `0`. `0` disables automatic scrub<br/>at that scope even if a broader scope enabled it, whereas `NULL` removes the value and<br/>falls back to the broader scope. See<br/>[Automatic Scrub](https://docs.scylladb.com/manual/master/operating-scylla/procedures/maintenance/automatic-scrub.md).                                                                                                                               |
-| `repair_hints_batchlog_flush_timeout_in_seconds`       | integer | `CLUSTER`                      | A repair of a table with `tombstone_gc` in `repair` mode first asks every node to flush<br/>its hints and replay its batchlog, and gives up on a node that has not finished within this<br/>many seconds. Raise it when nodes accumulate hints faster than they can replay them within<br/>the default, for example after a node stayed down for a long time. Must be between `1`<br/>and `315360000` (ten years). Default: `300`, in effect once every node runs a version<br/>that knows the option.                                                                    |
-| `max_type_nesting`                                     | integer | `CLUSTER`                      | Maximum nesting depth of a type in a client statement. Collections, tuples, vectors and<br/>user types each add a level. Accepts `1` to `4294967295`. Default: `32`.<br/>Raise the limit only for an existing schema with deeper types, and only to the depth of<br/>those types. A type nested much deeper can crash a node.                                                                                                                                                                                                                                             |
+| Option                                                 | Type    | Scopes                                  | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+|--------------------------------------------------------|---------|-----------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `auto_repair_enabled`                                  | boolean | `CLUSTER`, `KEYSPACE`, `TABLE`          | Enable [automatic repair](https://docs.scylladb.com/manual/master/features/automatic-repair.md) for tablet-based tables. Default:<br/>`false`. Until the deprecated `auto_repair_enabled_default` option is removed, a node<br/>that sets it in `scylla.yaml` uses that value when no scope sets this option.                                                                                                                                                                                                                                                             |
+| `auto_repair_threshold_in_seconds`                     | integer | `CLUSTER`, `KEYSPACE`, `TABLE`          | Time in seconds since the start of the last successful repair of a tablet after which it is<br/>eligible for automatic repair. A repair restricted to some hosts or datacenters does not count,<br/>and a tablet that was never repaired is eligible immediately. Must be `0` or greater;<br/>`0` disables time-based automatic repair. Default: `86400`. Until the deprecated<br/>`auto_repair_threshold_default_in_seconds` option is removed, a node that sets it in<br/>`scylla.yaml` uses that value when no scope sets this option.                                 |
+| `repair_hints_batchlog_flush_discard_unreplayed_hints` | boolean | `CLUSTER`                               | A repair of a table with `tombstone_gc` in `repair` mode waits for the hints written<br/>before it to be sent, and records no repair time if that times out. With this option on,<br/>such a timeout discards those hints, so that the next repair does not wait for them again.<br/>This drops every regular hint on the node, for all tables and destinations; a write<br/>acknowledged at consistency level `ANY` that only hints hold is lost. Hints for<br/>materialized views are never discarded. Default: `true`, in effect once every node knows<br/>the option. |
+| `auto_scrub_period_seconds`                            | integer | `CLUSTER`, `KEYSPACE`, `TABLE`          | Schedule every sstable written or validated more than this many seconds ago for scrub.<br/>Accepts `0` or `3600` to `4294967295`. Default: `0`. `0` disables automatic scrub<br/>at that scope even if a broader scope enabled it, whereas `NULL` removes the value and<br/>falls back to the broader scope. See<br/>[Automatic Scrub](https://docs.scylladb.com/manual/master/operating-scylla/procedures/maintenance/automatic-scrub.md).                                                                                                                               |
+| `repair_hints_batchlog_flush_timeout_in_seconds`       | integer | `CLUSTER`                               | A repair of a table with `tombstone_gc` in `repair` mode first asks every node to flush<br/>its hints and replay its batchlog, and gives up on a node that has not finished within this<br/>many seconds. Raise it when nodes accumulate hints faster than they can replay them within<br/>the default, for example after a node stayed down for a long time. Must be between `1`<br/>and `315360000` (ten years). Default: `300`, in effect once every node runs a version<br/>that knows the option.                                                                    |
+| `max_type_nesting`                                     | integer | `CLUSTER`                               | Maximum nesting depth of a type in a client statement. Collections, tuples, vectors and<br/>user types each add a level. Accepts `1` to `4294967295`. Default: `32`.<br/>Raise the limit only for an existing schema with deeper types, and only to the depth of<br/>those types. A type nested much deeper can crash a node.                                                                                                                                                                                                                                             |
+| `lsa_background_reclaim_goal_in_mb`                    | integer | `CLUSTER`, `DATACENTER`, `RACK`, `NODE` | Amount of free memory per shard, in MiB, which the background memory reclaimer tries to<br/>maintain, so that allocations do not have to reclaim memory synchronously. Must be `0` or<br/>greater; a value above the shard’s memory is capped at it. `0` disables background<br/>reclaiming. Default: `60`.                                                                                                                                                                                                                                                               |
 
 <a id="cql-cluster-config-yaml-options"></a>
 
@@ -10382,7 +10374,7 @@ methods can be used:
 
    For Docker deployments:
    ```shell
-   docker exec -it <container-name> supervisorctl start scylla
+   docker start <container-name>
    ```
 5. Monitor the bootstrap process from an existing node:
    ```shell
@@ -13275,6 +13267,41 @@ through CQL and are automatically applied by all nodes in the cluster. See
 > * **Type:** `uint32_t`
 > * **Default value:** `60000`
 > * Liveness: `True`
+
+<a id="confprop-strong-consistency-enable-leases"></a>
+
+### strong_consistency_enable_leases
+
+> Enable Raft leader leases (LeaseGuard) for strongly-consistent tables. When enabled,     a leader serves linearizable reads locally without a quorum round-trip while its lease     is valid, and defers committing writes until a deposed leader’s lease has expired.     This REQUIRES synchronized clocks on all nodes (e.g. NTP or PTP): a node whose clock is     unsynchronized falls back to the safe path (deferring commits and possibly stepping     down), which can reduce availability. Can be enabled or disabled one node at a time: a     leader with leases disabled still waits out a lease left by a deposed leader that had them     enabled, so after leases are disabled each group stalls its writes for up to the lease     duration once, at its next leader change. Read once when a raft group starts.
+
+> * **Type:** `bool`
+> * **Default value:** `false`
+> * Liveness: `False`
+
+<a id="confprop-strong-consistency-lease-duration-in-ms"></a>
+
+### strong_consistency_lease_duration_in_ms
+
+> Duration (Delta) in milliseconds of a Raft leader lease for strongly-consistent tables,     used when strong_consistency_enable_leases is true. 0, the default, derives it     from the Raft election timeout (10 ticks of 100ms, i.e. 1s), the longest lease a crashed     leader’s successor never has to wait out. Values below three ticks (300ms) are rejected at     startup; above 8s a warning is logged, since every leader change stalls a group’s writes for     up to the lease duration. All nodes must use the same value: a deposed leader with a longer     lease than the new leader’s would serve reads past the point where the new leader commits,     so change it only while leases are disabled on all nodes. A leader serves reads locally only     while its lease is younger than this duration minus twice the clock’s error bound. With     the adjtimex clock that bound is the kernel’s maximum error, which grows by 0.5ms per     second between NTP daemon updates (to ~0.5s at chrony’s default maxpoll of 1024s), so     configure the daemon to update the kernel often: several sources, or a low maxpoll     (maxpoll 6 keeps it under ~40ms).
+
+> * **Type:** `uint32_t`
+> * **Default value:** `0`
+> * Liveness: `False`
+
+<a id="confprop-strong-consistency-lease-clock-source"></a>
+
+### strong_consistency_lease_clock_source
+
+> Bounded-clock backend used by Raft leader leases (LeaseGuard) to obtain a trusted bound     on wall-clock time. Used when strong_consistency_enable_leases is true.     Can be set to the following values:
+
+> > > adjtimex: derive the clock bound from the kernel clock synchronization state and maximum     error reported by adjtimex(2). Always available; the default. Requires the NTP daemon to apply     leap seconds through the kernel or by a step (chrony’s leapsecmode system, the default, or step;     not slew or ignore), and all nodes to use the same kind of time sources, all leap-smearing or none.
+
+> > > clockbound: derive the clock bound from the AWS ClockBound daemon (via shared memory).     The node fails to start if the ClockBound shared-memory segment is missing or unreadable,     i.e. the clockbound daemon has never run on this host. If the daemon stops, leases fall back     to quorum reads once its clock status is no longer synchronized or free-running.
+
+> > Read once when a raft group starts.
+> * **Type:** `enum_option<lease_clock_source_t>`
+> * **Default value:** `lease_clock_source_t::source::adjtimex`
+> * Liveness: `False`
 
 <a id="confgroup-inter-node-settings"></a>
 
@@ -18045,10 +18072,8 @@ sudo systemctl start scylla-server
 Docker
 
 ```shell
-docker exec -it some-scylla supervisorctl start scylla
+docker start some-scylla
 ```
-
-(with *some-scylla* container already running)
 
 5. Verify that the nodes have been added to the cluster using
 `nodetool status`.
@@ -18154,10 +18179,8 @@ sudo systemctl start scylla-server
 Docker
 
 ```shell
-docker exec -it some-scylla supervisorctl start scylla
+docker start some-scylla
 ```
-
-(with *some-scylla* container already running)
 
 1. Verify that the nodes have been added to the cluster by using the `nodetool status` command.
 
@@ -18267,10 +18290,8 @@ sudo systemctl start scylla-server
 Docker
 
 ```shell
-docker exec -it some-scylla supervisorctl start scylla
+docker start some-scylla
 ```
-
-(with *some-scylla* container already running)
 
 5. Verify that the nodes have been added to the cluster using
 `nodetool status`.
@@ -18378,10 +18399,8 @@ sudo systemctl start scylla-server
 Docker
 
 ```shell
-docker exec -it some-scylla supervisorctl start scylla
+docker start some-scylla
 ```
-
-(with *some-scylla* container already running)
 
 1. Verify that the nodes have been added to the cluster by using the `nodetool status` command.
 
@@ -21530,10 +21549,8 @@ For further information, see [AWS instance addressing](http://docs.aws.amazon.co
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl start scylla
+   docker start some-scylla
    ```
-
-   (with *some-scylla* container already running)
 4. Verify that the node has been added to the cluster using
    `nodetool status`.
 
@@ -21606,10 +21623,8 @@ sudo systemctl restart scylla-server
 Docker
 
 ```shell
-docker exec -it some-scylla supervisorctl restart scylla
+docker restart -t 900 some-scylla
 ```
-
-(without restarting *some-scylla* container)
 
 <a id="superuser"></a>
 
@@ -21666,10 +21681,8 @@ sudo systemctl restart scylla-server
 Docker
 
 ```shell
-docker exec -it some-scylla supervisorctl restart scylla
+docker restart -t 900 some-scylla
 ```
-
-(without restarting *some-scylla* container)
 
 The following should be noted:
 
@@ -22258,10 +22271,8 @@ to encrypt tables or system information, add the KMIP server information to the
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl restart scylla
+   docker restart -t 900 some-scylla
    ```
-
-   (without restarting *some-scylla* container)
 
 <a id="encryption-at-rest-set-kms"></a>
 
@@ -22403,10 +22414,8 @@ Before configuring AWS KMS integration, ensure you have:
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl restart scylla
+   docker restart -t 900 some-scylla
    ```
-
-   (without restarting *some-scylla* container)
 
 <a id="encryption-at-rest-set-gcp"></a>
 
@@ -22528,10 +22537,8 @@ Before configuring GCP KMS integration, ensure you have:
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl restart scylla
+   docker restart -t 900 some-scylla
    ```
-
-   (without restarting *some-scylla* container)
 
 <a id="encryption-at-rest-set-azure"></a>
 
@@ -22646,10 +22653,8 @@ sudo systemctl restart scylla-server
 Docker
 
 ```shell
-docker exec -it some-scylla supervisorctl restart scylla
+docker restart -t 900 some-scylla
 ```
-
-(without restarting *some-scylla* container)
 
 ## Encrypt Tables
 
@@ -22892,10 +22897,8 @@ Azure Key Provider
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl restart scylla
+   docker restart -t 900 some-scylla
    ```
-
-   (without restarting *some-scylla* container)
 
 <a id="ear-create-table"></a>
 
@@ -22946,10 +22949,8 @@ commands on each node:
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl restart scylla
+   docker restart -t 900 some-scylla
    ```
-
-   (without restarting *some-scylla* container)
 
 ### Encrypt a New Table
 
@@ -23663,10 +23664,9 @@ Azure Key Provider
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl restart scylla
+   docker restart -t 900 some-scylla
    ```
 
-   (without restarting *some-scylla* container)
    <!-- wasn't able to test this successfully -->
 
 ## Rotate Encryption Keys
@@ -23715,10 +23715,8 @@ Local Key Provider
 
       Docker
       ```shell
-      docker exec -it some-scylla supervisorctl restart scylla
+      docker restart -t 900 some-scylla
       ```
-
-      (without restarting *some-scylla* container)
 
 Supported OS
 
@@ -23729,10 +23727,8 @@ sudo systemctl restart scylla-server
 Docker
 
 ```shell
-docker exec -it some-scylla supervisorctl restart scylla
+docker restart -t 900 some-scylla
 ```
-
-(without restarting *some-scylla* container)
 
 > 1. Repeat on all nodes.
 1. In the schema of any desired table, point the `secret_key_file`
@@ -23804,10 +23800,8 @@ KMIP Key Provider
 
      Docker
      ```shell
-     docker exec -it some-scylla supervisorctl restart scylla
+     docker restart -t 900 some-scylla
      ```
-
-     (without restarting *some-scylla* container)
 
 Supported OS
 
@@ -23818,10 +23812,8 @@ sudo systemctl restart scylla-server
 Docker
 
 ```shell
-docker exec -it some-scylla supervisorctl restart scylla
+docker restart -t 900 some-scylla
 ```
-
-(without restarting *some-scylla* container)
 
 1. Optionally, force the upgrade of all SSTables by running [nodetool upgradesstables](https://docs.scylladb.com/manual/master/operating-scylla/nodetool-commands/upgradesstables.md) on each node.
    This will re-encrypt old SSTables with the new key. If you do not run
@@ -23872,10 +23864,8 @@ run the following steps on each node:
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl restart scylla
+   docker restart -t 900 some-scylla
    ```
-
-   (without restarting *some-scylla* container)
 
 Supported OS
 
@@ -23886,10 +23876,8 @@ sudo systemctl restart scylla-server
 Docker
 
 ```shell
-docker exec -it some-scylla supervisorctl restart scylla
+docker restart -t 900 some-scylla
 ```
-
-(without restarting *some-scylla* container)
 
 1. Force the upgrade of all SSTables with [nodetool upgradesstables](https://docs.scylladb.com/manual/master/operating-scylla/nodetool-commands/upgradesstables.md) to re-encrypt
    them with the new key version:
@@ -23932,10 +23920,8 @@ run the following steps on each node:
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl restart scylla
+   docker restart -t 900 some-scylla
    ```
-
-   (without restarting *some-scylla* container)
 
 Supported OS
 
@@ -23946,10 +23932,8 @@ sudo systemctl restart scylla-server
 Docker
 
 ```shell
-docker exec -it some-scylla supervisorctl restart scylla
+docker restart -t 900 some-scylla
 ```
-
-(without restarting *some-scylla* container)
 
 1. Force the upgrade of all SSTables with [nodetool upgradesstables](https://docs.scylladb.com/manual/master/operating-scylla/nodetool-commands/upgradesstables.md) to re-encrypt
    them with the new key version:
@@ -23994,10 +23978,8 @@ run the following steps on each node:
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl restart scylla
+   docker restart -t 900 some-scylla
    ```
-
-   (without restarting *some-scylla* container)
 
 Supported OS
 
@@ -24008,10 +23990,8 @@ sudo systemctl restart scylla-server
 Docker
 
 ```shell
-docker exec -it some-scylla supervisorctl restart scylla
+docker restart -t 900 some-scylla
 ```
-
-(without restarting *some-scylla* container)
 
 1. Force the upgrade of all SSTables with [nodetool upgradesstables](https://docs.scylladb.com/manual/master/operating-scylla/nodetool-commands/upgradesstables.md) to re-encrypt
    them with the new key version:
@@ -24137,10 +24117,8 @@ nodetool: ScyllaDB API server HTTP POST to URL '/storage_service/decommission' f
 
    > Docker
    > ```shell
-   > docker exec -it some-scylla supervisorctl restart scylla
+   > docker restart -t 900 some-scylla
    > ```
-
-   > (without restarting *some-scylla* container)
 2. Run the `nodetool status` command to verify the node is in `UN` status.
 3. Run `nodetool decommission` again.
 
@@ -28700,10 +28678,8 @@ Enables Scylla to use LDAP Authorization. LDAP will manage the roles, not Scylla
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl restart scylla
+   docker restart -t 900 some-scylla
    ```
-
-   (without restarting *some-scylla* container)
 
 ## Disable LDAP Authorization
 
@@ -28718,10 +28694,8 @@ Enables Scylla to use LDAP Authorization. LDAP will manage the roles, not Scylla
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl restart scylla
+   docker restart -t 900 some-scylla
    ```
-
-   (without restarting *some-scylla* container)
 
 ## Troubleshooting
 
@@ -30614,10 +30588,8 @@ vice versa. Do not confuse it with version upgrades/downgrades.
 
       Docker
       ```shell
-      docker exec -it some-scylla supervisorctl stop scylla
+      docker stop -t 900 some-scylla
       ```
-
-      (without stopping *some-scylla* container)
    5. Restart the node:
 
       Supported OS
@@ -30631,10 +30603,8 @@ vice versa. Do not confuse it with version upgrades/downgrades.
 
       Docker
       ```shell
-      docker exec -it some-scylla supervisorctl start scylla
+      docker start some-scylla
       ```
-
-      (with *some-scylla* container already running)
    6. Wait until the node is UP and has returned to the ScyllaDB cluster using [nodetool status](https://docs.scylladb.com/manual/master/operating-scylla/nodetool-commands/status.md).
       This operation may take a long time due to resharding. To monitor
       resharding progress, use the task manager API:
@@ -30873,10 +30843,8 @@ following:
 
          Docker
          ```shell
-         docker exec -it some-scylla supervisorctl stop scylla
+         docker stop -t 900 some-scylla
          ```
-
-         (without stopping *some-scylla* container)
       2. Restart the node:
 
          Supported OS
@@ -30890,10 +30858,8 @@ following:
 
          Docker
          ```shell
-         docker exec -it some-scylla supervisorctl start scylla
+         docker start some-scylla
          ```
-
-         (with *some-scylla* container already running)
       3. Wait until the node is UP and has returned to the ScyllaDB cluster using [nodetool status](https://docs.scylladb.com/manual/master/operating-scylla/nodetool-commands/status.md).
          This operation may take a long time due to resharding. To monitor
          resharding progress, use the task manager API:
@@ -31790,10 +31756,8 @@ To build a self-signed certificate chain, see [generating a self-signed certific
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl restart scylla
+   docker restart -t 900 some-scylla
    ```
-
-   (without restarting *some-scylla* container)
 
 Once `internode_encryption` or `client_encryption_options` is enabled
 (by being set to something other than none), the SSL / TLS certificates and key files specified in scylla.yaml
@@ -33138,10 +33102,8 @@ To recover the data and rebuild the node, follow this procedure:
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl stop scylla
+   docker stop -t 900 some-scylla
    ```
-
-   (without stopping *some-scylla* container)
 4. If there are multiple disks, execute a RAID setup for the disks by running the following script: `/opt/scylladb/scylla-machine-image/scylla_create_devices`.
 5. Start ScyllaDB Server
 
@@ -33152,10 +33114,8 @@ To recover the data and rebuild the node, follow this procedure:
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl start scylla
+   docker start some-scylla
    ```
-
-   (with *some-scylla* container already running)
 6. Revert the `replace_node_first_boot` setting to what they were before you ran this procedure.
    For ease of use, you can comment out the `replace_node_first_boot` parameter.
 
@@ -33428,10 +33388,8 @@ sudo systemctl restart scylla-server
 Docker
 
 ```shell
-docker exec -it some-scylla supervisorctl restart scylla
+docker restart -t 900 some-scylla
 ```
-
-(without restarting *some-scylla* container)
 
 
 # removenode.md
@@ -33921,10 +33879,8 @@ Login to one of the nodes in the cluster with the UN status. Collect the followi
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl start scylla
+   docker start some-scylla
    ```
-
-   (with *some-scylla* container already running)
 5. Verify that the node has been added to the cluster using `nodetool status` command.
 
    For example:
@@ -34011,10 +33967,8 @@ In this case, the node’s data will be cleaned after restart. To remedy this, y
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl stop scylla
+   docker stop -t 900 some-scylla
    ```
-
-   (without stopping *some-scylla* container)
 2. Run the following command, remembering not to mount an invalid RAID disk after reboot:
    ```none
    sudo sed -e '/.*scylla/s/^/#/g' -i /etc/fstab
@@ -34036,10 +33990,8 @@ In this case, the node’s data will be cleaned after restart. To remedy this, y
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl start scylla
+   docker start some-scylla
    ```
-
-   (with *some-scylla* container already running)
 
 Sometimes the public/ private IP of instance is changed after restart. If so refer to the Replace [Procedure]() above.
 
@@ -34092,10 +34044,8 @@ sudo systemctl stop scylla-server
 Docker
 
 ```shell
-docker exec -it some-scylla supervisorctl stop scylla
+docker stop -t 900 some-scylla
 ```
-
-(without stopping *some-scylla* container)
 
 1. Follow the [Replace a Dead Node in a ScyllaDB Cluster](https://docs.scylladb.com/manual/master/operating-scylla/procedures/cluster-management/replace-dead-node.md) procedure
 2. Verify that the node is successfully replaced using [nodetool status](https://docs.scylladb.com/manual/master/operating-scylla/nodetool-commands/status.md) command
@@ -34149,10 +34099,8 @@ If the dead node’s IP address is in the seeds list, it needs to be replaced.
 
    > Docker
    > ```shell
-   > docker exec -it some-scylla supervisorctl restart scylla
+   > docker restart -t 900 some-scylla
    > ```
-
-   > (without restarting *some-scylla* container)
 
    > #### NOTE
    > This operation needs to be performed on all the nodes in the cluster. For this reason, you need to orchestrate the procedure so that only a small number of nodes are restarted simultaneously.
@@ -34829,10 +34777,8 @@ It is recommended to:
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl stop scylla
+   docker stop -t 900 some-scylla
    ```
-
-   (without stopping *some-scylla* container)
 3. Delete all the files in the commitlog. Deleting the commitlog will prevent the newer insert from overriding the restored data.
 
    `sudo rm -rf /var/lib/scylla/commitlog/*`
@@ -34906,10 +34852,8 @@ It is recommended to:
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl start scylla
+   docker start some-scylla
    ```
-
-   (with *some-scylla* container already running)
 
 After performing the above on all nodes, run a full cluster repair: for vnode-based keyspaces, run [nodetool repair -pr](https://docs.scylladb.com/manual/master/operating-scylla/nodetool-commands/repair.md) on **every** node; for tablet-based keyspaces, run [nodetool cluster repair](https://docs.scylladb.com/manual/master/operating-scylla/nodetool-commands/cluster/repair.md) on any single node; run both if you restored keyspaces of both kinds. This makes sure that the data is consistent on all nodes and between each node.
 
@@ -34992,10 +34936,8 @@ sudo systemctl stop scylla-server
 Docker
 
 ```shell
-docker exec -it some-scylla supervisorctl stop scylla
+docker stop -t 900 some-scylla
 ```
-
-(without stopping *some-scylla* container)
 
 2. Delete the data and commitlog folders
 <br/>
@@ -35148,10 +35090,8 @@ sudo systemctl stop scylla-server
 Docker
 
 ```shell
-docker exec -it some-scylla supervisorctl stop scylla
+docker stop -t 900 some-scylla
 ```
-
-(without stopping *some-scylla* container)
 
 1. Update the relevant configuration file, for example, scylla.yaml the file can be found under `/etc/scylla/`.
 2. Start the ScyllaDB node.
@@ -35165,10 +35105,8 @@ sudo systemctl start scylla-server
 Docker
 
 ```shell
-docker exec -it some-scylla supervisorctl start scylla
+docker start some-scylla
 ```
-
-(with *some-scylla* container already running)
 
 1. Verify the node is up and has returned to the ScyllaDB cluster using [nodetool status](https://docs.scylladb.com/manual/master/operating-scylla/nodetool-commands/status.md).
 2. Repeat this procedure for all the relevant nodes in the cluster.
@@ -35261,10 +35199,8 @@ This procedure allows you to enable authentication on a live ScyllaDB cluster wi
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl restart scylla
+   docker restart -t 900 some-scylla
    ```
-
-   (without restarting *some-scylla* container)
 4. Login over the maintenance socket and create an authenticated user with strong password.
 
    See [Setting Up a Superuser Using the Maintenance Socket](https://docs.scylladb.com/manual/master/operating-scylla/security/create-superuser.md#create-superuser-using-maintenance-socket) for instructions.
@@ -35296,10 +35232,8 @@ This procedure allows you to enable authentication on a live ScyllaDB cluster wi
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl restart scylla
+   docker restart -t 900 some-scylla
    ```
-
-   (without restarting *some-scylla* container)
 7. Verify that all the client applications are working correctly with authentication enabled.
 
 ## Disable Authentication Without Downtime
@@ -35329,10 +35263,8 @@ This procedure allows you to disable authentication on a live ScyllaDB cluster w
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl restart scylla
+   docker restart -t 900 some-scylla
    ```
-
-   (without restarting *some-scylla* container)
 5. Verify that all the client applications are working correctly with authentication disabled.
 
 
@@ -35361,10 +35293,8 @@ On each node, in parallel:
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl stop scylla
+   docker stop -t 900 some-scylla
    ```
-
-   (without stopping *some-scylla* container)
 4. To start the nodes again safely, proceed to the [Start Clusters Cleanly](https://docs.scylladb.com/manual/master/operating-scylla/procedures/cluster-management/safe-start.md) procedure.
 
 
@@ -35389,10 +35319,8 @@ Confirm that the cluster was shut down using the [shutdown procedure](https://do
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl start scylla
+   docker start some-scylla
    ```
-
-   (with *some-scylla* container already running)
 2. Validate that the nodes have all returned to normal. Run [nodetool status](https://docs.scylladb.com/manual/master/operating-scylla/nodetool-commands/status.md).
    If each node’s status is listed as `UN`, then the start command has been executed successfully.
 
@@ -35415,10 +35343,8 @@ sudo systemctl stop scylla-server
 Docker
 
 ```shell
-docker exec -it some-scylla supervisorctl stop scylla
+docker stop -t 900 some-scylla
 ```
-
-(without stopping *some-scylla* container)
 
 1. Clean the data
 
@@ -35440,10 +35366,8 @@ sudo systemctl start scylla-server
 Docker
 
 ```shell
-docker exec -it some-scylla supervisorctl start scylla
+docker start some-scylla
 ```
-
-(with *some-scylla* container already running)
 
 
 # saslauthd.md
@@ -35499,10 +35423,8 @@ Once configured, any login to ScyllaDB is authenticated with the SaslauthdAuthen
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl restart scylla
+   docker restart -t 900 some-scylla
    ```
-
-   (without restarting *some-scylla* container)
 9. Create ScyllaDB roles which **match** the same roles in the LDAP server. To create a role, refer to the [CQL Reference](https://docs.scylladb.com/manual/master/operating-scylla/security/authorization.md#cql-security) and the [RBAC example](https://docs.scylladb.com/manual/master/operating-scylla/security/rbac-usecase.md).
 
 
@@ -35567,10 +35489,8 @@ to avoid interrupting the availability of your application:
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl stop scylla
+   docker stop -t 900 some-scylla
    ```
-
-   (without stopping *some-scylla* container)
 3. Add cores
 4. Run `scylla_setup` to set ScyllaDB to the new HW configuration.
 5. Start the service
@@ -35582,10 +35502,8 @@ to avoid interrupting the availability of your application:
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl start scylla
+   docker start some-scylla
    ```
-
-   (with *some-scylla* container already running)
 
 #### NOTE
 Updating the number of cores will cause ScyllaDB to reshard the SSTables to match the new core number. This is done by compacting all of the data on disk at startup.
@@ -41667,10 +41585,8 @@ sudo systemctl restart scylla-server
 Docker
 
 ```shell
-docker exec -it some-scylla supervisorctl restart scylla
+docker restart -t 900 some-scylla
 ```
-
-(without restarting *some-scylla* container)
 
 
 # sstable-compression.md
@@ -42812,7 +42728,7 @@ after updating the node configuration.
 
 # SSTable mu Format: Physical Index Positions
 
-The `mu` format is the `mt` format with five changes. The first three
+The `mu` format is the `mt` format with six changes. The first three
 apply only to compressed SSTables:
 
 * Each compressed chunk in `Data.db` stores its own length, in a header and
@@ -42824,13 +42740,16 @@ apply only to compressed SSTables:
   CRC32 of the page and a table of the `Data.db` chunks that the page refers
   to.
 * `Scylla.db` always contains the `incompatible_features` subcomponent.
+* The cells of a row in `Data.db` are in the order of the columns in the
+  serialization header. Complex columns aren’t moved after simple columns.
 
 With the first three changes, a reader can find any row without the chunk
 offsets from `CompressionInfo.db`. Thus, it does not need to keep those
 offsets in memory.
 
 An uncompressed `mu` SSTable differs from an uncompressed `mt` SSTable in
-`Scylla.db` and in the page footers of `Partitions.db` and `Rows.db`.
+`Scylla.db`, in the page footers of `Partitions.db` and `Rows.db`, and in
+the order of the cells in `Data.db`.
 All components not described on this page are identical to `mt`.
 
 ## Notation and parameters
@@ -43156,6 +43075,19 @@ hold:
 Otherwise it uses the inline form. Thus, a partition which shares no chunk
 doesn’t make the index larger. Within a page, the writer stores each chunk in
 one slot only.
+
+## Data.db: column order
+
+In `mt`, as in Cassandra, a row lists the cells of all simple (single-cell)
+columns first, and then the cells of all complex (multi-cell) columns, such as
+non-frozen collections and non-frozen user-defined types. Each group keeps the
+order of the serialization header. The bitmap or indices of missing columns
+use the same order.
+
+In `mu`, the cells of a row, and the missing columns, follow the order of the
+columns in the serialization header, with no grouping. The current writer
+writes the columns of the header in the order of their names, as the schema
+sorts them. This holds for static rows and for regular rows.
 
 ## Scylla.db: incompatible features
 
@@ -44663,10 +44595,8 @@ sudo systemctl stop scylla-server
 Docker
 
 ```shell
-docker exec -it some-scylla supervisorctl stop scylla
+docker stop -t 900 some-scylla
 ```
-
-(without stopping *some-scylla* container)
 
 1. In the `scylla.yaml` file edit the endpoint_snitch. The file can be found under `/etc/scylla/`. Change the endpoint_snitch to all the nodes in the cluster.
 
@@ -44691,10 +44621,8 @@ sudo systemctl start scylla-server
 Docker
 
 ```shell
-docker exec -it some-scylla supervisorctl start scylla
+docker start some-scylla
 ```
-
-(with *some-scylla* container already running)
 
 1. Run full repair (consult with the table above if this action is needed).
 

@@ -34,10 +34,8 @@ sudo systemctl stop scylla-server
 Docker
 
 ```shell
-docker exec -it some-scylla supervisorctl stop scylla
+docker stop -t 900 some-scylla
 ```
-
-(without stopping *some-scylla* container)
 
 2. Delete the data and commitlog folders
 <br/>

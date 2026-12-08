@@ -113,10 +113,8 @@ Make sure **all** your keyspaces are using `NetworkTopologyStrategy`. If this is
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl restart scylla
+   docker restart -t 900 some-scylla
    ```
-
-   (without restarting *some-scylla* container)
 4. For each node in the **new datacenter** edit the `scylla.yaml` file parameters listed below,
    the file can be found under `/etc/scylla/`.
    * **cluster_name** - Set the selected cluster_name.
@@ -136,10 +134,8 @@ Make sure **all** your keyspaces are using `NetworkTopologyStrategy`. If this is
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl start scylla
+   docker start some-scylla
    ```
-
-   (with *some-scylla* container already running)
 7. Verify that the nodes were added to the cluster using `nodetool status`.
 
    For example:

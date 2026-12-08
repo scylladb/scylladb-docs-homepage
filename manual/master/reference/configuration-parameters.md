@@ -941,6 +941,41 @@ through CQL and are automatically applied by all nodes in the cluster. See
 > * **Default value:** `60000`
 > * Liveness: `True`
 
+<a id="confprop-strong-consistency-enable-leases"></a>
+
+### strong_consistency_enable_leases
+
+> Enable Raft leader leases (LeaseGuard) for strongly-consistent tables. When enabled,     a leader serves linearizable reads locally without a quorum round-trip while its lease     is valid, and defers committing writes until a deposed leader’s lease has expired.     This REQUIRES synchronized clocks on all nodes (e.g. NTP or PTP): a node whose clock is     unsynchronized falls back to the safe path (deferring commits and possibly stepping     down), which can reduce availability. Can be enabled or disabled one node at a time: a     leader with leases disabled still waits out a lease left by a deposed leader that had them     enabled, so after leases are disabled each group stalls its writes for up to the lease     duration once, at its next leader change. Read once when a raft group starts.
+
+> * **Type:** `bool`
+> * **Default value:** `false`
+> * Liveness: `False`
+
+<a id="confprop-strong-consistency-lease-duration-in-ms"></a>
+
+### strong_consistency_lease_duration_in_ms
+
+> Duration (Delta) in milliseconds of a Raft leader lease for strongly-consistent tables,     used when strong_consistency_enable_leases is true. 0, the default, derives it     from the Raft election timeout (10 ticks of 100ms, i.e. 1s), the longest lease a crashed     leader’s successor never has to wait out. Values below three ticks (300ms) are rejected at     startup; above 8s a warning is logged, since every leader change stalls a group’s writes for     up to the lease duration. All nodes must use the same value: a deposed leader with a longer     lease than the new leader’s would serve reads past the point where the new leader commits,     so change it only while leases are disabled on all nodes. A leader serves reads locally only     while its lease is younger than this duration minus twice the clock’s error bound. With     the adjtimex clock that bound is the kernel’s maximum error, which grows by 0.5ms per     second between NTP daemon updates (to ~0.5s at chrony’s default maxpoll of 1024s), so     configure the daemon to update the kernel often: several sources, or a low maxpoll     (maxpoll 6 keeps it under ~40ms).
+
+> * **Type:** `uint32_t`
+> * **Default value:** `0`
+> * Liveness: `False`
+
+<a id="confprop-strong-consistency-lease-clock-source"></a>
+
+### strong_consistency_lease_clock_source
+
+> Bounded-clock backend used by Raft leader leases (LeaseGuard) to obtain a trusted bound     on wall-clock time. Used when strong_consistency_enable_leases is true.     Can be set to the following values:
+
+> > > adjtimex: derive the clock bound from the kernel clock synchronization state and maximum     error reported by adjtimex(2). Always available; the default. Requires the NTP daemon to apply     leap seconds through the kernel or by a step (chrony’s leapsecmode system, the default, or step;     not slew or ignore), and all nodes to use the same kind of time sources, all leap-smearing or none.
+
+> > > clockbound: derive the clock bound from the AWS ClockBound daemon (via shared memory).     The node fails to start if the ClockBound shared-memory segment is missing or unreadable,     i.e. the clockbound daemon has never run on this host. If the daemon stops, leases fall back     to quorum reads once its clock status is no longer synchronized or free-running.
+
+> > Read once when a raft group starts.
+> * **Type:** `enum_option<lease_clock_source_t>`
+> * **Default value:** `lease_clock_source_t::source::adjtimex`
+> * Liveness: `False`
+
 <a id="confgroup-inter-node-settings"></a>
 
 ## Inter-node settings

@@ -14,10 +14,8 @@ In this case, the safest way is to stop the service, clean all of the data, and 
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl stop scylla
+   docker stop -t 900 some-scylla
    ```
-
-   (without stopping *some-scylla* container)
 2. Delete the Data and Commitlog folders.
    ```sh
    sudo rm -rf /var/lib/scylla/data
@@ -34,10 +32,8 @@ In this case, the safest way is to stop the service, clean all of the data, and 
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl start scylla
+   docker start some-scylla
    ```
-
-   (with *some-scylla* container already running)
 4. Run ‘nodetool status’ to verify all nodes are up and joined.
 
 ## Additional Topics

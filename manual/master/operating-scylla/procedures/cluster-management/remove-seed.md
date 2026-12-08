@@ -39,7 +39,5 @@ sudo systemctl restart scylla-server
 Docker
 
 ```shell
-docker exec -it some-scylla supervisorctl restart scylla
+docker restart -t 900 some-scylla
 ```
-
-(without restarting *some-scylla* container)

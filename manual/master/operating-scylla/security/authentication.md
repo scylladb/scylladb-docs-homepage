@@ -23,10 +23,8 @@ If this downtime is not an option, you can follow the instructions in [Enable an
 
    > Docker
    > ```shell
-   > docker exec -it some-scylla supervisorctl restart scylla
+   > docker restart -t 900 some-scylla
    > ```
-
-   > (without restarting *some-scylla* container)
 3. Start cqlsh over the maintenance socket and create a new superuser. See [Setting Up a Superuser Using the Maintenance Socket](https://docs.scylladb.com/manual/master/operating-scylla/security/create-superuser.md#create-superuser-using-maintenance-socket) for instructions.
    > ```cql
    > cqlsh <maintenance_socket_path>

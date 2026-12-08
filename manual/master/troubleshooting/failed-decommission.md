@@ -34,10 +34,8 @@ nodetool: ScyllaDB API server HTTP POST to URL '/storage_service/decommission' f
 
    > Docker
    > ```shell
-   > docker exec -it some-scylla supervisorctl restart scylla
+   > docker restart -t 900 some-scylla
    > ```
-
-   > (without restarting *some-scylla* container)
 2. Run the `nodetool status` command to verify the node is in `UN` status.
 3. Run `nodetool decommission` again.
 

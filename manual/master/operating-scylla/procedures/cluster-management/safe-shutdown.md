@@ -21,8 +21,6 @@ On each node, in parallel:
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl stop scylla
+   docker stop -t 900 some-scylla
    ```
-
-   (without stopping *some-scylla* container)
 4. To start the nodes again safely, proceed to the [Start Clusters Cleanly](https://docs.scylladb.com/manual/master/operating-scylla/procedures/cluster-management/safe-start.md) procedure.

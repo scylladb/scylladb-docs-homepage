@@ -49,8 +49,6 @@ Once configured, any login to ScyllaDB is authenticated with the SaslauthdAuthen
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl restart scylla
+   docker restart -t 900 some-scylla
    ```
-
-   (without restarting *some-scylla* container)
 9. Create ScyllaDB roles which **match** the same roles in the LDAP server. To create a role, refer to the [CQL Reference](https://docs.scylladb.com/manual/master/operating-scylla/security/authorization.md#cql-security) and the [RBAC example](https://docs.scylladb.com/manual/master/operating-scylla/security/rbac-usecase.md).

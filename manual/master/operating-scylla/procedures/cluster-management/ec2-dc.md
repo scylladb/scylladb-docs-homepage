@@ -56,10 +56,8 @@ For further information, see [AWS instance addressing](http://docs.aws.amazon.co
 
    Docker
    ```shell
-   docker exec -it some-scylla supervisorctl start scylla
+   docker start some-scylla
    ```
-
-   (with *some-scylla* container already running)
 4. Verify that the node has been added to the cluster using
    `nodetool status`.
 
