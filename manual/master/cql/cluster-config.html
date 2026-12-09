@@ -567,7 +567,16 @@ acknowledged at consistency level <code class="docutils literal notranslate"><sp
 materialized views are never discarded. Default: <code class="docutils literal notranslate"><span class="pre">true</span></code>, in effect once every node knows
 the option.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">auto_scrub_period_seconds</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">tablet_repair_max_shards_percent</span></code></p></td>
+<td><p>integer</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">CLUSTER</span></code>, <code class="docutils literal notranslate"><span class="pre">DATACENTER</span></code>, <code class="docutils literal notranslate"><span class="pre">RACK</span></code>, <code class="docutils literal notranslate"><span class="pre">NODE</span></code></p></td>
+<td><p>The maximum number of tablet repairs a node takes part in at the same time, as the repair
+master or a follower, as a percentage of the node’s shard count. The result is rounded down
+and at least one tablet repair per node is allowed. Applies to user-requested and automatic
+tablet repair. Accepts <code class="docutils literal notranslate"><span class="pre">1</span></code> to <code class="docutils literal notranslate"><span class="pre">100</span></code>. Default: <code class="docutils literal notranslate"><span class="pre">100</span></code>, no per-node limit: each shard can
+take part in one tablet repair.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">auto_scrub_period_seconds</span></code></p></td>
 <td><p>integer</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">CLUSTER</span></code>, <code class="docutils literal notranslate"><span class="pre">KEYSPACE</span></code>, <code class="docutils literal notranslate"><span class="pre">TABLE</span></code></p></td>
 <td><p>Schedule every sstable written or validated more than this many seconds ago for scrub.
@@ -576,7 +585,7 @@ at that scope even if a broader scope enabled it, whereas <code class="docutils 
 falls back to the broader scope. See
 <a class="reference internal" href="../operating-scylla/procedures/maintenance/automatic-scrub.html"><span class="doc">Automatic Scrub</span></a>.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">repair_hints_batchlog_flush_timeout_in_seconds</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">repair_hints_batchlog_flush_timeout_in_seconds</span></code></p></td>
 <td><p>integer</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">CLUSTER</span></code></p></td>
 <td><p>A repair of a table with <code class="docutils literal notranslate"><span class="pre">tombstone_gc</span></code> in <code class="docutils literal notranslate"><span class="pre">repair</span></code> mode first asks every node to flush
@@ -586,7 +595,7 @@ the default, for example after a node stayed down for a long time. Must be betwe
 and <code class="docutils literal notranslate"><span class="pre">315360000</span></code> (ten years). Default: <code class="docutils literal notranslate"><span class="pre">300</span></code>, in effect once every node runs a version
 that knows the option.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">max_type_nesting</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">max_type_nesting</span></code></p></td>
 <td><p>integer</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">CLUSTER</span></code></p></td>
 <td><p>Maximum nesting depth of a type in a client statement. Collections, tuples, vectors and
@@ -594,7 +603,7 @@ user types each add a level. Accepts <code class="docutils literal notranslate">
 Raise the limit only for an existing schema with deeper types, and only to the depth of
 those types. A type nested much deeper can crash a node.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">lsa_background_reclaim_goal_in_mb</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">lsa_background_reclaim_goal_in_mb</span></code></p></td>
 <td><p>integer</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">CLUSTER</span></code>, <code class="docutils literal notranslate"><span class="pre">DATACENTER</span></code>, <code class="docutils literal notranslate"><span class="pre">RACK</span></code>, <code class="docutils literal notranslate"><span class="pre">NODE</span></code></p></td>
 <td><p>Amount of free memory per shard, in MiB, which the background memory reclaimer tries to
@@ -1270,7 +1279,7 @@ a stored value, each node uses its <code class="docutils literal notranslate"><s
             
                 <div class="footer-bottom__last-updated">
                     
-                        Last updated on 07 Oct 2026.
+                        Last updated on 09 Nov 2026.
                     
                 </div>
             

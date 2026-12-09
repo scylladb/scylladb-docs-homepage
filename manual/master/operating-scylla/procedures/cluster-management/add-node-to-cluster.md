@@ -21,6 +21,15 @@ Log into one of the nodes in the cluster to collect the following information:
 > * ScyllaDB version - `scylla --version`
 > * Authenticator - `grep authenticator /etc/scylla/scylla.yaml`
 
+### Disable Tablet Splits and Merges
+
+In keyspaces which use tablets, adding nodes often triggers tablet splits,
+because the added capacity allows more tablets per table. The splits slow down
+the tablet migrations which balance the load onto the new nodes. Consider
+disabling tablet splits and merges before adding the nodes, and enabling them
+again after the cluster is balanced. See
+[Disabling Tablet Background Operations](https://docs.scylladb.com/manual/master/operating-scylla/procedures/maintenance/tablet-background-operations.md).
+
 <a id="add-node-to-cluster-procedure"></a>
 
 ## Procedure

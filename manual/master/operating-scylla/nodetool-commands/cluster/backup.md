@@ -28,6 +28,7 @@ If `--nowait` flag is not set, the command relies on `user_task_ttl` internally.
 nodetool [(-h <host> | --host <host>)] [(-p <port> | --port <port>)] cluster backup
             [--keyspaces <keyspace>]...
             [--table <table>[,<table>...]]
+            [--tables <keyspace>[:<table>[,<table>...]]]...
             [(-s <snapshot> | --snapshot <snapshot>)]
             (-l | --location) <dc>,<endpoint>,<bucket>[,<prefix>]
             [(-l | --location) <dc2>,<endpoint2>,<bucket2>[,<prefix2>]]...
@@ -49,8 +50,9 @@ ScyllaDB nodetool cluster backup command supports the following options:
 
   #### CAUTION
   If the snapshot already exists, it is not extended to the selected tables. Select only the keyspaces and tables
-  that the snapshot includes: a selected table that is not in the snapshot is backed up with a manifest that lists no SSTables,
-  and the backup still reports success.
+  that the snapshot includes. A table named with `--table` or `--tables` must be in the snapshot, or the backup fails
+  without uploading anything. A table selected through its keyspace is not checked: if it is not in the snapshot,
+  it is backed up with a manifest that lists no SSTables, and the backup still reports success.
 
   #### WARNING
   Do not back up a snapshot again to a location it was already backed up to successfully.
@@ -75,6 +77,14 @@ ScyllaDB nodetool cluster backup command supports the following options:
   For example:
   ```default
   nodetool cluster backup --location dc1,s3.us-east-2.amazonaws.com,bucket-foo,backups/mysnapshot --snapshot mysnapshot --keyspaces mykeyspace --table team_roster
+  ```
+- `--tables` backs up tables from any number of keyspaces, as `<keyspace>[:<table>[,<table>...]]`. Repeat it for each keyspace.
+  A keyspace given without tables selects all of its tables. This option cannot be combined with `--keyspaces` or `--table`.
+  If the snapshot already exists, every table named explicitly must be in it, or the backup fails.
+
+  For example, to back up two tables of `mykeyspace` and all tables of `yourkeyspace` from one snapshot:
+  ```default
+  nodetool cluster backup --location dc1,s3.us-east-2.amazonaws.com,bucket-foo,backups/mysnapshot --snapshot mysnapshot --tables mykeyspace:team_roster,team_players --tables yourkeyspace
   ```
 - `--move-files` moves the SSTable files instead of copying them: each node deletes the SSTable files it uploaded from its local disk.
 - `--nowait` returns the ID of the backup task immediately, without waiting for the backup to finish. Use the [nodetool tasks](https://docs.scylladb.com/manual/master/operating-scylla/nodetool-commands/tasks/index.md)

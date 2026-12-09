@@ -537,6 +537,17 @@ nodetool<span class="w"> </span>cluster<span class="w"> </span>backup<span class
 so the first command is optional. A backup that failed part-way can be run again with the same parameters; SSTables that were already uploaded are skipped.
 With <code class="docutils literal notranslate"><span class="pre">--move-files</span></code>, each node deletes the SSTable files it uploaded from its local disk. Unlike the per-node backup, the other snapshot files,
 such as <code class="docutils literal notranslate"><span class="pre">manifest.json</span></code> and <code class="docutils literal notranslate"><span class="pre">schema.cql</span></code>, stay in the snapshot directory until the snapshot is cleared.</p>
+<p>To snapshot and back up tables from several keyspaces together, select them with <code class="docutils literal notranslate"><span class="pre">--tables</span> <span class="pre">&lt;keyspace&gt;[:&lt;table&gt;[,&lt;table&gt;...]]</span></code>
+instead of the list of keyspaces, once per keyspace. A keyspace given without tables selects all of its tables:</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>nodetool<span class="w"> </span>cluster<span class="w"> </span>snapshot<span class="w"> </span>--tag<span class="w"> </span>mysnapshot<span class="w"> </span>--tables<span class="w"> </span>mykeyspace:team_roster,team_players<span class="w"> </span>--tables<span class="w"> </span>otherkeyspace
+nodetool<span class="w"> </span>cluster<span class="w"> </span>backup<span class="w"> </span>--location<span class="w"> </span>mydc,s3.us-east-2.amazonaws.com,bucket-foo,backups/mysnapshot<span class="w"> </span>--snapshot<span class="w"> </span>mysnapshot<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--tables<span class="w"> </span>mykeyspace:team_roster,team_players<span class="w"> </span>--tables<span class="w"> </span>otherkeyspace
+</pre></div>
+</div>
+<p>When the snapshot already exists, each table named explicitly must be in it, or the backup fails without uploading anything.
+The REST API equivalents, <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/storage_service/tablets/snapshots</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/storage_service/tablets/backup</span></code>, take the
+same selection as a <code class="docutils literal notranslate"><span class="pre">tables</span></code> list in the JSON request body, with one <code class="docutils literal notranslate"><span class="pre">{&quot;keyspace&quot;:</span> <span class="pre">...,</span> <span class="pre">&quot;table&quot;:</span> <span class="pre">...}</span></code> entry per table
+(<code class="docutils literal notranslate"><span class="pre">table</span></code> omitted to select a whole keyspace).</p>
 <p>To restore, see <a class="reference internal" href="restore.html#restore-cluster-backup"><span class="std std-ref">Restore a cluster backup</span></a>.</p>
 </section>
 <section id="per-node-backup">

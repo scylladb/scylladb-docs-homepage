@@ -49,6 +49,10 @@ or shards.
 The load-balancing process takes place in the background and is performed
 without any service interruption.
 
+Load balancing, and tablet splits and merges, can be disabled for the whole
+cluster, see
+[Disabling Tablet Background Operations](https://docs.scylladb.com/manual/master/operating-scylla/procedures/maintenance/tablet-background-operations.md).
+
 ### Scaling Out
 
 A tablet can be dynamically migrated to an existing node or a newly added
@@ -154,6 +158,9 @@ See [Configuring a Cluster with CQL](https://docs.scylladb.com/manual/master/cql
 Finally, the computed tablet count is compared with the current tablet count for each table, and if there is
 a difference, a table resize (split or merge) is executed.
 
+Splits and merges can be disabled for the whole cluster in an emergency, see
+[Disabling Tablet Background Operations](https://docs.scylladb.com/manual/master/operating-scylla/procedures/maintenance/tablet-background-operations.md).
+
 <a id="tablets-enable-tablets"></a>
 
 ## Enabling Tablets
@@ -197,10 +204,15 @@ WITH replication = {
 ```
 
 #### WARNING
-You cannot ALTER a keyspace to enable or disable tablets.
-The only way to update the tablet support for a keyspace is to DROP it
-(losing the schema and data) and then recreate it after redefining
-the keyspace schema with `tablets = { 'enabled': false }` or
+You cannot enable or disable tablets with ALTER KEYSPACE.
+
+To enable tablets on an existing keyspace, follow the
+[Migrate a Keyspace from Vnodes to Tablets](https://docs.scylladb.com/manual/master/operating-scylla/procedures/config-change/migrate-vnodes-to-tablets.md)
+procedure.
+
+To disable tablets, you must DROP the keyspace (losing its schema and
+data) and recreate it with `tablets = { 'enabled': false }`. You can
+use the same approach to enable tablets by recreating the keyspace with
 `tablets = { 'enabled': true }`.
 
 <a id="keyspace-rf-rack-valid-to-enforce-rack-list"></a>

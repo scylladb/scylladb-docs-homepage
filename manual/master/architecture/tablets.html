@@ -411,6 +411,9 @@ The load balancer can migrate the split halves independently to different nodes
 or shards.</p>
 <p>The load-balancing process takes place in the background and is performed
 without any service interruption.</p>
+<p>Load balancing, and tablet splits and merges, can be disabled for the whole
+cluster, see
+<a class="reference internal" href="../operating-scylla/procedures/maintenance/tablet-background-operations.html"><span class="doc">Disabling Tablet Background Operations</span></a>.</p>
 </section>
 <section id="scaling-out">
 <h3>Scaling Out<a class="headerlink" href="#scaling-out" title="Link to this heading">¶</a></h3>
@@ -510,6 +513,8 @@ on all nodes:</p>
 <p>See <a class="reference internal" href="../cql/cluster-config.html"><span class="doc">Configuring a Cluster with CQL</span></a>.</p>
 <p>Finally, the computed tablet count is compared with the current tablet count for each table, and if there is
 a difference, a table resize (split or merge) is executed.</p>
+<p>Splits and merges can be disabled for the whole cluster in an emergency, see
+<a class="reference internal" href="../operating-scylla/procedures/maintenance/tablet-background-operations.html"><span class="doc">Disabling Tablet Background Operations</span></a>.</p>
 </section>
 </section>
 <section id="enabling-tablets">
@@ -547,10 +552,13 @@ remains <em>required</em> when using tablets.</p>
 </div>
 <div class="admonition warning">
 <p class="admonition-title">Warning</p>
-<p>You cannot ALTER a keyspace to enable or disable tablets.
-The only way to update the tablet support for a keyspace is to DROP it
-(losing the schema and data) and then recreate it after redefining
-the keyspace schema with <code class="docutils literal notranslate"><span class="pre">tablets</span> <span class="pre">=</span> <span class="pre">{</span> <span class="pre">'enabled':</span> <span class="pre">false</span> <span class="pre">}</span></code> or
+<p>You cannot enable or disable tablets with ALTER KEYSPACE.</p>
+<p>To enable tablets on an existing keyspace, follow the
+<a class="reference internal" href="../operating-scylla/procedures/config-change/migrate-vnodes-to-tablets.html"><span class="doc">Migrate a Keyspace from Vnodes to Tablets</span></a>
+procedure.</p>
+<p>To disable tablets, you must DROP the keyspace (losing its schema and
+data) and recreate it with <code class="docutils literal notranslate"><span class="pre">tablets</span> <span class="pre">=</span> <span class="pre">{</span> <span class="pre">'enabled':</span> <span class="pre">false</span> <span class="pre">}</span></code>. You can
+use the same approach to enable tablets by recreating the keyspace with
 <code class="docutils literal notranslate"><span class="pre">tablets</span> <span class="pre">=</span> <span class="pre">{</span> <span class="pre">'enabled':</span> <span class="pre">true</span> <span class="pre">}</span></code>.</p>
 </div>
 </section>
@@ -1218,7 +1226,7 @@ starts serving CQL.</p></li>
             
                 <div class="footer-bottom__last-updated">
                     
-                        Last updated on 20 Oct 2026.
+                        Last updated on 01 Dec 2026.
                     
                 </div>
             
