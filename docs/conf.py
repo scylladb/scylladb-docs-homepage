@@ -112,6 +112,10 @@ html_css_files = [
     'css/custom.css',
 ]
 
+html_js_files = [
+    'js/ask-ai-sidebar.js',
+]
+
 # Theme options are theme-specific and customize the look and feel of a theme
 # further.  For a list of options available for the theme, see the
 # documentation.
