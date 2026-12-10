@@ -18,12 +18,12 @@ as-a-service, see [ScyllaDB Cloud documentation](https://cloud.docs.scylladb.com
    For earlier releases, see [GCP Images](https://docs.scylladb.com/manual/branch-2026.3/reference/gcp-images.md)
    <!-- -*- mode: rst -*- -->
 
-   ### 2026.3.7
+   ### 2026.3.8
 
    | Image Name                |            Image ID |
    |---------------------------|---------------------|
-   | scylladb-2026-3-7         |  345826186992921894 |
-   | scylladb-2026-3-7-aarch64 | 6095113879509904038 |
+   | scylladb-2026-3-8         | 7348211368831809832 |
+   | scylladb-2026-3-8-aarch64 | 9116527993906591401 |
 3. Launch a ScyllaDB instance on GCP with `gcloud` using the information from the previous step. Use the following syntax:
    ```console
    gcloud compute instances create <name of new instance> --image <ScyllaDB image name> --image-project < ScyllaDB project name> --local-ssd interface=nvme --zone=<GCP zone - optional> --machine-type=<machine type>

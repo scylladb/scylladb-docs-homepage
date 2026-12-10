@@ -1176,7 +1176,7 @@ The change will take effect without a node restart, changing the value in the co
 <dt class="sig sig-object std" id="confval-logstor_compaction_space_floor">
 <span class="sig-name descname"><span class="pre">logstor_compaction_space_floor</span></span><a class="headerlink" href="#confval-logstor_compaction_space_floor" title="Link to this definition">¶</a></dt>
 <dd><blockquote>
-<div><p>The free space, as a fraction of the logstor disk, at which logstor compaction takes any segment from which it can reclaim space, at logstor_compaction_max_shares. Writes can still use this space.     A smaller value leaves more of the disk for data, but less room for a burst of writes until compaction reclaims again.     It is at least two compaction batches and at most 0.25.</p>
+<div><p>The free space, as a fraction of the logstor disk, at which logstor compaction takes any segment from which it can reclaim space, at logstor_compaction_max_shares. Writes can still use this space.     A smaller value leaves more of the disk for data, but less room for a burst of writes until compaction reclaims again.     It is at least 16 segments, or an eighth of a smaller disk, and at most 0.25.</p>
 <ul class="simple">
 <li><p><strong>Type:</strong> <code class="docutils literal notranslate"><span class="pre">double</span></code></p></li>
 <li><p><strong>Default value:</strong> <code class="docutils literal notranslate"><span class="pre">0.03</span></code></p></li>
@@ -1222,6 +1222,20 @@ The change will take effect without a node restart, changing the value in the co
 <ul class="simple">
 <li><p><strong>Type:</strong> <code class="docutils literal notranslate"><span class="pre">float</span></code></p></li>
 <li><p><strong>Default value:</strong> <code class="docutils literal notranslate"><span class="pre">2000</span></code></p></li>
+<li><p><span data-tooltip data-tooltip-height="0" tabindex="1" title="The ability to update a configuration property without restarting the node. Properties that support live updates can be updated via the system.config virtual table or the REST API.
+The change will take effect without a node restart, changing the value in the config file, then sending SIGHUP to the scylla-process, triggering it to re-read its configuration." class="top">Liveness</span>: <code class="docutils literal notranslate"><span class="pre">True</span></code></p></li>
+</ul>
+</div></blockquote>
+</dd></dl>
+
+<dl class="std confval" id="confprop-logstor-critical-disk-utilization-level">
+<dt class="sig sig-object std" id="confval-logstor_critical_disk_utilization_level">
+<span class="sig-name descname"><span class="pre">logstor_critical_disk_utilization_level</span></span><a class="headerlink" href="#confval-logstor_critical_disk_utilization_level" title="Link to this definition">¶</a></dt>
+<dd><blockquote>
+<div><p>Fraction of the usable logstor store of a shard that live data may take. Above it, the shard rejects the writes to logstor tables that add live data with a critical disk utilization error.     A delete or an overwrite of an existing key passes when its record is not larger than the old one, so that the shard can go back under the level.     The usable store is the logstor disk of the shard less the segments that logstor keeps for compaction.     A value of 1 disables the check. The shard ignores a value outside (0, 1] with a warning and keeps the level in effect, which at start is the default.</p>
+<ul class="simple">
+<li><p><strong>Type:</strong> <code class="docutils literal notranslate"><span class="pre">double</span></code></p></li>
+<li><p><strong>Default value:</strong> <code class="docutils literal notranslate"><span class="pre">replica::logstor::default_critical_disk_utilization_level</span></code></p></li>
 <li><p><span data-tooltip data-tooltip-height="0" tabindex="1" title="The ability to update a configuration property without restarting the node. Properties that support live updates can be updated via the system.config virtual table or the REST API.
 The change will take effect without a node restart, changing the value in the config file, then sending SIGHUP to the scylla-process, triggering it to re-read its configuration." class="top">Liveness</span>: <code class="docutils literal notranslate"><span class="pre">True</span></code></p></li>
 </ul>
@@ -4609,6 +4623,20 @@ The change will take effect without a node restart, changing the value in the co
 <span class="sig-name descname"><span class="pre">auth_superuser_salted_password</span></span><a class="headerlink" href="#confval-auth_superuser_salted_password" title="Link to this definition">¶</a></dt>
 <dd><blockquote>
 <div><p>Initial authentication super user salted password. Create using mkpassword or similar. The hashing algorithm used must be available on the node host.     Ignored if authentication tables already contain a super user password.</p>
+<ul class="simple">
+<li><p><strong>Type:</strong> <code class="docutils literal notranslate"><span class="pre">std::string</span></code></p></li>
+<li><p><strong>Default value:</strong> <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code></p></li>
+<li><p><span data-tooltip data-tooltip-height="0" tabindex="1" title="The ability to update a configuration property without restarting the node. Properties that support live updates can be updated via the system.config virtual table or the REST API.
+The change will take effect without a node restart, changing the value in the config file, then sending SIGHUP to the scylla-process, triggering it to re-read its configuration." class="top">Liveness</span>: <code class="docutils literal notranslate"><span class="pre">False</span></code></p></li>
+</ul>
+</div></blockquote>
+</dd></dl>
+
+<dl class="std confval" id="confprop-initial-cluster-config-file">
+<dt class="sig sig-object std" id="confval-initial_cluster_config_file">
+<span class="sig-name descname"><span class="pre">initial_cluster_config_file</span></span><a class="headerlink" href="#confval-initial_cluster_config_file" title="Link to this definition">¶</a></dt>
+<dd><blockquote>
+<div><p>A file with the cluster config a new cluster is created with: ALTER CLUSTER, ALTER DATACENTER and ALTER RACK statements separated by semicolons.     Used only by the node that creates the cluster, which stores the settings before any node serves clients.     Ignored by a node that joins an existing cluster and on every later start; change the configuration of an existing cluster with CQL.     A node whose initial config differs from the one the cluster was created with logs a warning.</p>
 <ul class="simple">
 <li><p><strong>Type:</strong> <code class="docutils literal notranslate"><span class="pre">std::string</span></code></p></li>
 <li><p><strong>Default value:</strong> <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code></p></li>

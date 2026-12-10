@@ -522,6 +522,51 @@ stored values, without comments, but as properties of the <code class="docutils 
 after the data is restored, without parsing CQL. The rows hold every stored value, including options
 the target cluster may not support; replaying such a statement fails instead of losing the value silently. See <a class="reference internal" href="describe-schema.html"><span class="doc">DESCRIBE SCHEMA</span></a>.</p>
 </section>
+<section id="configuring-a-new-cluster-before-it-starts">
+<span id="cql-cluster-config-initial"></span><h2>Configuring a new cluster before it starts<a class="headerlink" href="#configuring-a-new-cluster-before-it-starts" title="Link to this heading">¶</a></h2>
+<p>A new cluster can be created with its configuration already in place, so that no node serves
+clients with a default that was meant to be replaced. Write the statements to a file:</p>
+<div class="highlight-cql notranslate"><div class="highlight"><pre><span></span><span class="c1">-- initial.cql</span>
+<span class="k">ALTER</span> <span class="n">CLUSTER</span> <span class="k">WITH</span> <span class="n">tablets_per_shard_goal</span> <span class="o">=</span> <span class="mf">200</span><span class="p">;</span>
+<span class="k">ALTER</span> <span class="n">CLUSTER</span> <span class="k">WITH</span> <span class="n">auto_repair_enabled</span> <span class="o">=</span> <span class="n">true</span><span class="p">;</span>
+</pre></div>
+</div>
+<p>and name the file on every node, in <code class="docutils literal notranslate"><span class="pre">scylla.yaml</span></code> or on the command line:</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">initial_cluster_config_file</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/etc/scylla/initial.cql</span>
+</pre></div>
+</div>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">scylla --initial-cluster-config-file /etc/scylla/initial.cql</span>
+</pre></div>
+</div>
+<p>The file accepts <code class="docutils literal notranslate"><span class="pre">ALTER</span> <span class="pre">CLUSTER</span></code>, <code class="docutils literal notranslate"><span class="pre">ALTER</span> <span class="pre">DATACENTER</span></code> and <code class="docutils literal notranslate"><span class="pre">ALTER</span> <span class="pre">RACK</span></code> statements that set a
+value. <code class="docutils literal notranslate"><span class="pre">ALTER</span> <span class="pre">NODE</span></code>, <code class="docutils literal notranslate"><span class="pre">=</span> <span class="pre">NULL</span></code>, any other statement, and setting the same option twice at the
+same scope are rejected.</p>
+<p>A datacenter or rack does not have to exist yet, so its name is not checked: a value set for a
+misspelled name is stored and never used. As everywhere in CQL, an unquoted name is converted to
+lowercase; write <code class="docutils literal notranslate"><span class="pre">ALTER</span> <span class="pre">DATACENTER</span> <span class="pre">&quot;DC1&quot;</span> <span class="pre">WITH</span> <span class="pre">...</span></code> for a datacenter named <code class="docutils literal notranslate"><span class="pre">DC1</span></code>.</p>
+<p>The initial configuration is used once, by the node that creates the cluster:</p>
+<ul class="simple">
+<li><p>The node that creates the cluster stores the settings as part of creating it. They are in
+effect when the node starts serving clients, and every node that joins later receives them
+with the rest of the cluster’s configuration.</p></li>
+<li><p>A node that joins an existing cluster, and a node that restarts, ignore their own initial
+configuration. The same file can therefore be given to every node; it does not matter which
+node creates the cluster.</p></li>
+<li><p>The node that creates the cluster does not start with an invalid initial configuration. A node
+that joins an existing cluster starts and logs a warning about it.</p></li>
+</ul>
+<p>After the cluster is created, change its configuration with CQL. Editing the file has no effect.
+A node that has an initial configuration which differs from the one the cluster was created with
+logs a warning at startup that shows both. The two are compared as text, in the form ScyllaDB
+stores values in; if a later version stores an option’s value in another form, the warning also
+appears for a file that was not edited. A cluster that was created by a ScyllaDB version without
+this feature has no record of an initial configuration, so a node of it that sets the parameter
+logs a warning on every start that the cluster has no such record; remove the parameter to silence
+it. The configuration the cluster was created with can be read from any node:</p>
+<div class="highlight-cql notranslate"><div class="highlight"><pre><span></span><span class="k">SELECT</span> <span class="n">value</span> <span class="k">FROM</span> <span class="n">system</span><span class="mf">.</span><span class="n">scylla_local</span> <span class="k">WHERE</span> <span class="k">key</span> <span class="o">=</span> <span class="s1">'initial_cluster_config'</span><span class="p">;</span>
+</pre></div>
+</div>
+</section>
 <section id="available-options">
 <span id="cql-cluster-config-options"></span><h2>Available options<a class="headerlink" href="#available-options" title="Link to this heading">¶</a></h2>
 <table class="docutils align-default">
@@ -780,6 +825,7 @@ a stored value, each node uses its <code class="docutils literal notranslate"><s
 <li><a class="reference internal" href="#removing-an-option">Removing an option</a></li>
 <li><a class="reference internal" href="#permissions">Permissions</a></li>
 <li><a class="reference internal" href="#inspecting-effective-values">Inspecting effective values</a></li>
+<li><a class="reference internal" href="#configuring-a-new-cluster-before-it-starts">Configuring a new cluster before it starts</a></li>
 <li><a class="reference internal" href="#available-options">Available options</a><ul>
 <li><a class="reference internal" href="#options-also-set-in-scylla-yaml">Options also set in scylla.yaml</a></li>
 </ul>
@@ -1279,7 +1325,7 @@ a stored value, each node uses its <code class="docutils literal notranslate"><s
             
                 <div class="footer-bottom__last-updated">
                     
-                        Last updated on 09 Nov 2026.
+                        Last updated on 30 Nov 2026.
                     
                 </div>
             

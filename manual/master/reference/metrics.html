@@ -1292,6 +1292,36 @@
 </div></blockquote>
 </dd></dl>
 
+<dl class="std metrics_option" id="metricsprop-scylla-logstor-writes-rejected-space">
+<dt class="sig sig-object std" id="metrics_option-scylla_logstor_writes_rejected_space">
+<span class="sig-name descname"><span class="pre">scylla_logstor_writes_rejected_space</span></span><a class="headerlink" href="#metrics_option-scylla_logstor_writes_rejected_space" title="Link to this definition">¶</a></dt>
+<dd><blockquote>
+<div><p>Counts the writes that the shard rejected because the live records would take more of the usable logstor store than logstor_critical_disk_utilization_level allows. write_failures does not count them.</p>
+</div></blockquote>
+<blockquote>
+<div><ul class="simple">
+<li><p><strong>Type:</strong> <code class="docutils literal notranslate"><span class="pre">counter</span></code></p></li>
+<li><p><strong>Component:</strong> <code class="docutils literal notranslate"><span class="pre">logstor</span></code></p></li>
+<li><p><strong>Key:</strong> <code class="docutils literal notranslate"><span class="pre">writes_rejected_space</span></code></p></li>
+</ul>
+</div></blockquote>
+</dd></dl>
+
+<dl class="std metrics_option" id="metricsprop-scylla-logstor-writes-admitted-over-space-level">
+<dt class="sig sig-object std" id="metrics_option-scylla_logstor_writes_admitted_over_space_level">
+<span class="sig-name descname"><span class="pre">scylla_logstor_writes_admitted_over_space_level</span></span><a class="headerlink" href="#metrics_option-scylla_logstor_writes_admitted_over_space_level" title="Link to this definition">¶</a></dt>
+<dd><blockquote>
+<div><p>Counts the writes that the shard accepted over logstor_critical_disk_utilization_level, because they do not add to the live records: deletes and overwrites of existing keys whose record is not larger than the old one.</p>
+</div></blockquote>
+<blockquote>
+<div><ul class="simple">
+<li><p><strong>Type:</strong> <code class="docutils literal notranslate"><span class="pre">counter</span></code></p></li>
+<li><p><strong>Component:</strong> <code class="docutils literal notranslate"><span class="pre">logstor</span></code></p></li>
+<li><p><strong>Key:</strong> <code class="docutils literal notranslate"><span class="pre">writes_admitted_over_space_level</span></code></p></li>
+</ul>
+</div></blockquote>
+</dd></dl>
+
 </section>
 <section id="main">
 <h2>Main<a class="headerlink" href="#main" title="Link to this heading">¶</a></h2>
@@ -3970,6 +4000,21 @@
 <li><p><strong>Type:</strong> <code class="docutils literal notranslate"><span class="pre">gauge</span></code></p></li>
 <li><p><strong>Component:</strong> <code class="docutils literal notranslate"><span class="pre">logstor_sm</span></code></p></li>
 <li><p><strong>Key:</strong> <code class="docutils literal notranslate"><span class="pre">live_record_count</span></code></p></li>
+</ul>
+</div></blockquote>
+</dd></dl>
+
+<dl class="std metrics_option" id="metricsprop-scylla-logstor-sm-space-utilization">
+<dt class="sig sig-object std" id="metrics_option-scylla_logstor_sm_space_utilization">
+<span class="sig-name descname"><span class="pre">scylla_logstor_sm_space_utilization</span></span><a class="headerlink" href="#metrics_option-scylla_logstor_sm_space_utilization" title="Link to this definition">¶</a></dt>
+<dd><blockquote>
+<div><p>Fraction of the usable capacity of the shard that the padded live record bytes take. The usable capacity leaves out the segments that logstor keeps for compaction.</p>
+</div></blockquote>
+<blockquote>
+<div><ul class="simple">
+<li><p><strong>Type:</strong> <code class="docutils literal notranslate"><span class="pre">gauge</span></code></p></li>
+<li><p><strong>Component:</strong> <code class="docutils literal notranslate"><span class="pre">logstor_sm</span></code></p></li>
+<li><p><strong>Key:</strong> <code class="docutils literal notranslate"><span class="pre">space_utilization</span></code></p></li>
 </ul>
 </div></blockquote>
 </dd></dl>

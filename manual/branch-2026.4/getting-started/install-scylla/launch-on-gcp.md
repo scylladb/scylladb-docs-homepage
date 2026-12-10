@@ -18,12 +18,12 @@ as-a-service, see [ScyllaDB Cloud documentation](https://cloud.docs.scylladb.com
    For earlier releases, see [GCP Images](https://docs.scylladb.com/manual/stable/reference/gcp-images.md)
    <!-- -*- mode: rst -*- -->
 
-   ### 2026.4.0
+   ### 2026.4.1
 
    | Image Name                |            Image ID |
    |---------------------------|---------------------|
-   | scylladb-2026-4-0         | 2549207730542188874 |
-   | scylladb-2026-4-0-aarch64 | 8890007548949010126 |
+   | scylladb-2026-4-1         | 3136928186289680590 |
+   | scylladb-2026-4-1-aarch64 | 8205349707102613612 |
 
    For Arm-based machine types, such as C4A, use the arm64 image (its name ends in `-aarch64`).
 3. Launch a ScyllaDB instance on GCP with `gcloud` using the information from the previous step. Use the following syntax:
