@@ -49,6 +49,10 @@ or shards.
 The load-balancing process takes place in the background and is performed
 without any service interruption.
 
+Load balancing, and tablet splits and merges, can be disabled for the whole
+cluster, see
+[Disabling Tablet Background Operations](https://docs.scylladb.com/manual/stable/operating-scylla/procedures/maintenance/tablet-background-operations.md).
+
 ### Scaling Out
 
 A tablet can be dynamically migrated to an existing node or a newly added
@@ -143,6 +147,9 @@ overshot by a factor of 2, and that the `tablets_per_shard_goal` is a soft limit
 
 Finally, the computed tablet count is compared with the current tablet count for each table, and if there is
 a difference, a table resize (split or merge) is executed.
+
+Splits and merges can be disabled for the whole cluster in an emergency, see
+[Disabling Tablet Background Operations](https://docs.scylladb.com/manual/stable/operating-scylla/procedures/maintenance/tablet-background-operations.md).
 
 <a id="tablets-enable-tablets"></a>
 

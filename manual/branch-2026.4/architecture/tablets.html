@@ -401,6 +401,9 @@ The load balancer can migrate the split halves independently to different nodes
 or shards.</p>
 <p>The load-balancing process takes place in the background and is performed
 without any service interruption.</p>
+<p>Load balancing, and tablet splits and merges, can be disabled for the whole
+cluster, see
+<a class="reference internal" href="../operating-scylla/procedures/maintenance/tablet-background-operations.html"><span class="doc">Disabling Tablet Background Operations</span></a>.</p>
 </section>
 <section id="scaling-out">
 <h3>Scaling Out<a class="headerlink" href="#scaling-out" title="Link to this heading">¶</a></h3>
@@ -493,6 +496,8 @@ config option:</p>
 overshot by a factor of 2, and that the <code class="docutils literal notranslate"><span class="pre">tablets_per_shard_goal</span></code> is a soft limit and not a hard constraint.</p>
 <p>Finally, the computed tablet count is compared with the current tablet count for each table, and if there is
 a difference, a table resize (split or merge) is executed.</p>
+<p>Splits and merges can be disabled for the whole cluster in an emergency, see
+<a class="reference internal" href="../operating-scylla/procedures/maintenance/tablet-background-operations.html"><span class="doc">Disabling Tablet Background Operations</span></a>.</p>
 </section>
 </section>
 <section id="enabling-tablets">
@@ -1224,7 +1229,7 @@ starts serving CQL.</p></li>
             
                 <div class="footer-bottom__last-updated">
                     
-                        Last updated on 17 Mar 2026.
+                        Last updated on 23 Nov 2026.
                     
                 </div>
             

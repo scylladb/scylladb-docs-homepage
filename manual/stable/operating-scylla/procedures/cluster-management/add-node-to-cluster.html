@@ -404,6 +404,15 @@ Before adding new nodes, check the status of the nodes in the cluster using
 </ul>
 </div></blockquote>
 </section>
+<section id="disable-tablet-splits-and-merges">
+<h3>Disable Tablet Splits and Merges<a class="headerlink" href="#disable-tablet-splits-and-merges" title="Link to this heading">¶</a></h3>
+<p>In keyspaces which use tablets, adding nodes often triggers tablet splits,
+because the added capacity allows more tablets per table. The splits slow down
+the tablet migrations which balance the load onto the new nodes. Consider
+disabling tablet splits and merges before adding the nodes, and enabling them
+again after the cluster is balanced. See
+<a class="reference internal" href="../maintenance/tablet-background-operations.html"><span class="doc">Disabling Tablet Background Operations</span></a>.</p>
+</section>
 </section>
 <section id="procedure">
 <span id="add-node-to-cluster-procedure"></span><h2>Procedure<a class="headerlink" href="#procedure" title="Link to this heading">¶</a></h2>
@@ -627,6 +636,7 @@ However, cleanup may consume significant resources. Use the following guideline 
 <li><a class="reference internal" href="#prerequisites">Prerequisites</a><ul>
 <li><a class="reference internal" href="#check-the-status-of-nodes">Check the Status of Nodes</a></li>
 <li><a class="reference internal" href="#collect-cluster-information">Collect Cluster Information</a></li>
+<li><a class="reference internal" href="#disable-tablet-splits-and-merges">Disable Tablet Splits and Merges</a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#procedure">Procedure</a></li>
@@ -1148,7 +1158,7 @@ However, cleanup may consume significant resources. Use the following guideline 
             
                 <div class="footer-bottom__last-updated">
                     
-                        Last updated on 28 Apr 2026.
+                        Last updated on 23 Nov 2026.
                     
                 </div>
             
