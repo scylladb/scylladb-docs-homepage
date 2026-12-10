@@ -49,7 +49,7 @@
 
 .. topic-box::
   :title: ScyllaDB
-  :icon: icon-instance
+  :icon: icon-scylla
   :link: https://docs.scylladb.com/manual/stable/
   :link_target: _self
   :class: large-4 self-hosted-card
