@@ -9,6 +9,7 @@
 * [Increase ScyllaDB resource limits over systemd](https://docs.scylladb.com/manual/master/kb/scylla-limits-systemd.md) - How to override the resource limits ScyllaDB runs with under systemd.
 * [Run ScyllaDB as a custom user:group](https://docs.scylladb.com/manual/master/kb/custom-user.md) - Configure the ScyllaDB and supporting services to run as a custom user:group.
 * [How to Set up a Swap Space Using a File](https://docs.scylladb.com/manual/master/kb/set-up-swap.md) - Outlines the steps you need to take to set up a swap space.
+* [Set Up an NVMe/TCP Block Device for ScyllaDB](https://docs.scylladb.com/manual/master/kb/nvme-tcp.md) - How to attach NVMe/TCP network storage with multipath, RAID-0, and deep queues.
 
 </div></div>
             <div class="cell my-panel">

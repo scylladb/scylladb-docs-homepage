@@ -387,7 +387,7 @@
 
                     <section id="sstable-mu-format-physical-index-positions">
 <span id="sstable-mu-format"></span><h1>SSTable mu Format: Physical Index Positions<a class="headerlink" href="#sstable-mu-format-physical-index-positions" title="Link to this heading">¶</a></h1>
-<p>The <code class="docutils literal notranslate"><span class="pre">mu</span></code> format is the <code class="docutils literal notranslate"><span class="pre">mt</span></code> format with six changes. The first three
+<p>The <code class="docutils literal notranslate"><span class="pre">mu</span></code> format is the <code class="docutils literal notranslate"><span class="pre">mt</span></code> format with seven changes. The first three
 apply only to compressed SSTables:</p>
 <ul class="simple">
 <li><p>Each compressed chunk in <code class="docutils literal notranslate"><span class="pre">Data.db</span></code> stores its own length, in a header and
@@ -401,13 +401,16 @@ to.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">Scylla.db</span></code> always contains the <code class="docutils literal notranslate"><span class="pre">incompatible_features</span></code> subcomponent.</p></li>
 <li><p>The cells of a row in <code class="docutils literal notranslate"><span class="pre">Data.db</span></code> are in the order of the columns in the
 serialization header. Complex columns aren’t moved after simple columns.</p></li>
+<li><p>The keys of the row index encode all the representations of a NaN, or of a
+<code class="docutils literal notranslate"><span class="pre">varint</span></code>, in the same way.</p></li>
 </ul>
 <p>With the first three changes, a reader can find any row without the chunk
 offsets from <code class="docutils literal notranslate"><span class="pre">CompressionInfo.db</span></code>. Thus, it does not need to keep those
 offsets in memory.</p>
 <p>An uncompressed <code class="docutils literal notranslate"><span class="pre">mu</span></code> SSTable differs from an uncompressed <code class="docutils literal notranslate"><span class="pre">mt</span></code> SSTable in
-<code class="docutils literal notranslate"><span class="pre">Scylla.db</span></code>, in the page footers of <code class="docutils literal notranslate"><span class="pre">Partitions.db</span></code> and <code class="docutils literal notranslate"><span class="pre">Rows.db</span></code>, and in
-the order of the cells in <code class="docutils literal notranslate"><span class="pre">Data.db</span></code>.
+<code class="docutils literal notranslate"><span class="pre">Scylla.db</span></code>, in the page footers of <code class="docutils literal notranslate"><span class="pre">Partitions.db</span></code> and <code class="docutils literal notranslate"><span class="pre">Rows.db</span></code>, in the
+order of the cells in <code class="docutils literal notranslate"><span class="pre">Data.db</span></code>, and in the keys of <code class="docutils literal notranslate"><span class="pre">Rows.db</span></code> which hold
+such a NaN or <code class="docutils literal notranslate"><span class="pre">varint</span></code>.
 All components not described on this page are identical to <code class="docutils literal notranslate"><span class="pre">mt</span></code>.</p>
 <section id="notation-and-parameters">
 <h2>Notation and parameters<a class="headerlink" href="#notation-and-parameters" title="Link to this heading">¶</a></h2>
@@ -780,6 +783,28 @@ doesn’t make the index larger. Within a page, the writer stores each chunk in
 one slot only.</p>
 </section>
 </section>
+<section id="rows-db-nans-and-varints-in-keys">
+<h2>Rows.db: NaNs and varints in keys<a class="headerlink" href="#rows-db-nans-and-varints-in-keys" title="Link to this heading">¶</a></h2>
+<p>The keys of the row index are clustering keys in a byte-comparable encoding.
+The encoded keys must be ordered like the keys are in the partition. In <code class="docutils literal notranslate"><span class="pre">mt</span></code>,
+two kinds of values break this rule:</p>
+<ul class="simple">
+<li><p>A NaN of a <code class="docutils literal notranslate"><span class="pre">float</span></code> or a <code class="docutils literal notranslate"><span class="pre">double</span></code> is encoded from its bits. All NaNs are
+equal to each other and greater than any other value. But a NaN with its
+sign bit set is encoded before all the other values.</p></li>
+<li><p>Only the first leading sign-only byte (<code class="docutils literal notranslate"><span class="pre">0x00</span></code>, or <code class="docutils literal notranslate"><span class="pre">0xFF</span></code> in a negative
+number) of a <code class="docutils literal notranslate"><span class="pre">varint</span></code> is dropped before it is encoded. A <code class="docutils literal notranslate"><span class="pre">varint</span></code> of 8
+bytes or more that starts with two or more such bytes is ordered like a
+number with more bytes than it needs.</p></li>
+</ul>
+<p>A client can store both. In <code class="docutils literal notranslate"><span class="pre">mu</span></code>, every NaN is encoded as the positive quiet
+NaN (<code class="docutils literal notranslate"><span class="pre">0x7FC00000</span></code> or <code class="docutils literal notranslate"><span class="pre">0x7FF8000000000000</span></code>), and all the leading sign-only
+bytes of a <code class="docutils literal notranslate"><span class="pre">varint</span></code> are dropped. Thus, all the representations of a value
+have the same encoding. This applies also to a value nested in a tuple, a
+user-defined type, a frozen collection or a vector.</p>
+<p><code class="docutils literal notranslate"><span class="pre">Partitions.db</span></code> isn’t affected: as in <code class="docutils literal notranslate"><span class="pre">mt</span></code>, it encodes a partition key as
+a whole, not column by column.</p>
+</section>
 <section id="data-db-column-order">
 <h2>Data.db: column order<a class="headerlink" href="#data-db-column-order" title="Link to this heading">¶</a></h2>
 <p>In <code class="docutils literal notranslate"><span class="pre">mt</span></code>, as in Cassandra, a row lists the cells of all simple (single-cell)
@@ -946,6 +971,7 @@ writer must not set feature bits in an earlier format.</p>
 <li><a class="reference internal" href="#partitions-db-partition-index-payload">Partitions.db: partition index payload</a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#rows-db-nans-and-varints-in-keys">Rows.db: NaNs and varints in keys</a></li>
 <li><a class="reference internal" href="#data-db-column-order">Data.db: column order</a></li>
 <li><a class="reference internal" href="#scylla-db-incompatible-features">Scylla.db: incompatible features</a></li>
 </ul>
@@ -1334,6 +1360,7 @@ writer must not set feature bits in an earlier format.</p>
 <li class="toctree-l2"><a class="reference internal" href="../../../kb/map-cpu.html">Map CPUs to ScyllaDB Shards</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../kb/memory-usage.html">ScyllaDB Memory Usage</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../kb/ntp.html">NTP Configuration for ScyllaDB</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../kb/nvme-tcp.html">Set Up an NVMe/TCP Block Device for ScyllaDB</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../kb/quiz-administrators.html">ScyllaDB consistency quiz for administrators</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../kb/raid-device.html">Recreate RAID devices</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../kb/rf-increase.html">How to Safely Increase the Replication Factor</a></li>
@@ -1443,7 +1470,7 @@ writer must not set feature bits in an earlier format.</p>
             
                 <div class="footer-bottom__last-updated">
                     
-                        Last updated on 02 Dec 2026.
+                        Last updated on 09 Dec 2026.
                     
                 </div>
             

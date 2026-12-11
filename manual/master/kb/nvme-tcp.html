@@ -1,0 +1,1410 @@
+
+
+<!DOCTYPE html>
+<html class="no-js" lang="en" style="visibility: hidden;">
+    
+    
+
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width initial-scale=1" />
+        <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+        <title>
+             Set Up an NVMe/TCP Block Device for ScyllaDB | ScyllaDB Docs 
+        </title>
+        <meta name="description" content="ScyllaDB is an Apache Cassandra-compatible NoSQL data store that can handle 1 million transactions per second on a single server." />
+        <link rel="icon" href="../_static/img/favicon.ico" type="image/x-icon" />
+        <link rel="icon" href="../_static/img/favicon-32x32.png" sizes="32x32" />
+        <link rel="icon" href="../_static/img/favicon-228x228.png" sizes="192x192" />
+        <link rel="apple-touch-icon" href="../_static/img/favicon-228x228.png" />
+        <meta name="msapplication-TileImage" href="../_static/img/favicon-228x228.png" />
+
+        <script>
+            (function () {
+                if (window.location.hostname === 'previews.docs.scylladb.com') {
+                    var meta = document.createElement('meta');
+                    meta.name = 'robots';
+                    meta.content = 'noindex, nofollow';
+                    document.head.appendChild(meta);
+                }
+            })();
+        </script>
+
+        
+            
+            
+        
+
+        
+            
+            <link rel="canonical" href="https://docs.scylladb.com/manual/stable/kb/nvme-tcp.html"/>
+        
+
+        <link rel="author" href="mailto:info@scylladb.com" />
+
+        
+            
+            
+            
+            
+                <link rel="alternate" type="text/markdown" href="https://docs.scylladb.com/manual/master/kb/nvme-tcp.md" />
+            
+        
+
+        
+            
+        
+
+
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link rel="preload" as="style"
+              href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,400;0,500;0,700;1,400&display=swap" />
+
+        <!-- async CSS -->
+        <link rel="stylesheet" media="print" onload="this.onload=null;this.removeAttribute('media');"
+              href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,400;0,500;0,700;1,400&display=swap" />
+
+        <!-- no-JS fallback -->
+        <noscript>
+            <link rel="stylesheet"
+                  href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,400;0,500;0,700;1,400&display=swap" />
+        </noscript>
+
+        
+            <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/biel-search@latest/dist/biel-search/biel-search.css">
+            <script type="module" src="https://cdn.jsdelivr.net/npm/biel-search@latest/dist/biel-search/biel-search.esm.js"></script>
+        
+
+        
+            
+                <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
+            
+        
+            
+                <link rel="stylesheet" type="text/css" href="../_static/css/main.css?v=d1ecaa33" />
+            
+        
+            
+                <link rel="stylesheet" type="text/css" href="../_static/sphinx_collapse.css?v=226d88b4" />
+            
+        
+            
+                <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+            
+        
+            
+                <link rel="stylesheet" type="text/css" href="../_static/css/custom.css?v=5a6d8084" />
+            
+        
+    
+        
+        
+    
+    
+    
+            
+        <script type="text/javascript" src="../_static/js/runtime.bundle.js"></script>
+        <script type="text/javascript" src="../_static/js/main.bundle.js"></script>
+        
+            
+                <script src="../_static/documentation_options.js?v=5929fcd5"></script>
+            
+        
+            
+                <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+            
+        
+            
+                <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+            
+        
+            
+                <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+            
+        
+            
+                <script src="../_static/copybutton.js?v=f281be69"></script>
+            
+        
+    
+            
+                <!-- Local meta tags -->
+            
+            
+                <!-- Google Tag Manager docs -->
+<script>
+    (function (w, d, s, l, i) {
+        var h = w.location.hostname;
+        if (h === 'localhost' || h === '127.0.0.1' || h === '0.0.0.0' || h === '') return;
+        w[l] = w[l] || [];
+        w[l].push({
+            "gtm.start": new Date().getTime(),
+            event: "gtm.js"
+        });
+        var f = d.getElementsByTagName(s)[0],
+            j = d.createElement(s),
+            dl = l != "dataLayer" ? "&l=" + l : "";
+        j.async = true;
+        j.src = "https://www.googletagmanager.com/gtm.js?id=" + i + dl;
+        f.parentNode.insertBefore(j, f);
+    })(window, document, "script", "dataLayer", "GTM-54NWVS4");
+</script>
+<!-- End Google Tag Manager -->
+
+<!-- Google Tag Manager global -->
+<script>
+    (function (w, d, s, l, i) {
+        var h = w.location.hostname;
+        if (h === 'localhost' || h === '127.0.0.1' || h === '0.0.0.0' || h === '') return;
+        w[l] = w[l] || [];
+        w[l].push({
+            "gtm.start": new Date().getTime(),
+            event: "gtm.js"
+        });
+        var f = d.getElementsByTagName(s)[0],
+            j = d.createElement(s),
+            dl = l != "dataLayer" ? "&l=" + l : "";
+        j.async = true;
+        j.src = "https://www.googletagmanager.com/gtm.js?id=" + i + dl;
+        f.parentNode.insertBefore(j, f);
+    })(window, document, "script", "dataLayer", "GTM-T8P2JP");
+</script>
+<!-- End Google Tag Manager -->
+            
+        
+
+    </head>
+
+    <body class="brand-self-hosted">
+        <section class="promo-banner  promo-banner--hide" style="display: none;">
+    <div class="promo-banner-wrapper">
+        <div class="promo-banner__content">
+            
+            <div class="promo-banner__title">ScyllaDB University LIVE, FREE Virtual Training Event | March 21</div>
+            <a class="promo-banner__button button button--reverse" href="https://lp.scylladb.com/university-live-2023-03-registration?siteplacement=docs"
+               target="_blank" rel="noopener noreferrer">Register for Free</a>
+        </div>
+        <button class="promo-banner__close">
+            <i class="icon-cancel"></i>
+        </button>
+    </div>
+</section>
+        <header class="header">
+    <div class="header-logo">
+        <a class="header-logo__img" href="https://scylladb.com/">
+            <img src="../_static/img/scylladb-logo-horizontal.svg" alt="ScyllaDB Documentation Logo" />
+        </a>
+        <span class="header-logo__bar"></span>
+        <a class="header-logo__text" href="https://docs.scylladb.com/">
+            Documentation
+        </a>
+    </div>
+    <div class="header-navigation">
+        <ul class="dropdown menu scylla-dropdown scylla-dropdown--header" data-dropdown-menu>
+            <li class="scylla-dropdown__item">
+                <a href="#" class="scylla-dropdown__title">Deployments <i class="chevron icon-arrow-dropdown"></i></a>
+                <ul class="menu scylla-dropdown__content">
+                    <li>
+                        <a href="https://docs.scylladb.com/scylla-cloud/">
+                            <i class="icon-docs-cloud"></i>Cloud</a>
+                    </li>
+                    <li>
+                        <a href="https://docs.scylladb.com/manual/">
+                            <i class="icon-server"></i>Server</a>
+                    </li>
+                </ul>
+            </li>
+            <li class="scylla-dropdown__item">
+                <a href="#" class="scylla-dropdown__title">Tools <i class="chevron icon-arrow-dropdown"></i></a>
+                <ul class="menu scylla-dropdown__content">
+                    <li>
+                        <a href="https://manager.docs.scylladb.com/">
+                            <i class="icon-docs-manager"></i>ScyllaDB Manager</a>
+                    </li>
+                    <li>
+                        <a href="https://monitoring.docs.scylladb.com/">
+                            <i class="icon-docs-monitoring"></i>ScyllaDB
+                            Monitoring Stack</a>
+                    </li>
+                    <li>
+                        <a href="https://operator.docs.scylladb.com/">
+                            <i class="icon-docs-operator"></i>ScyllaDB Operator
+                        </a>
+                    </li>
+                </ul>
+            </li>
+            <li class="scylla-dropdown__item">
+                <a href="#" class="scylla-dropdown__title">Drivers <i class="chevron icon-arrow-dropdown"></i></a>
+                <ul class="menu scylla-dropdown__content">
+                    <li>
+                        <a href="https://docs.scylladb.com/stable/drivers/cql-drivers">
+                            <i class="icon-docs-nsql-guides"></i>CQL Drivers
+                        </a>
+                    </li>
+                    <li>
+                        <a href="https://docs.scylladb.com/stable/drivers/dynamo-drivers">
+                            <i class="icon-docs-alternator"></i>DynamoDB Drivers
+                        </a>
+
+                        <li>
+                            <a href="https://docs.scylladb.com/stable/versioning/driver-support">
+                                <i class="icon-docs-blog"></i>Supported Driver Versions
+                            </a>
+                        </li>
+                    </li>
+                </ul>
+            </li>
+            <li class="scylla-dropdown__item">
+                <a href="#" class="scylla-dropdown__title">Resources
+                    <i class="chevron icon-arrow-dropdown"></i></a>
+                <ul class="menu scylla-dropdown__content">
+                    <li>
+                        <a href="https://university.scylladb.com">
+                            <i class="icon-university"></i>
+                            ScyllaDB University
+                        </a>
+                    </li>
+                    <li>
+                        <a href="https://forum.scylladb.com">
+                            <i class="icon-docs-community"></i>
+                            Community Forum
+                        </a>
+                    </li>
+                    <li>
+                        <a href="https://docs.scylladb.com/stable/get-started/develop-with-scylladb/tutorials-example-projects.html">
+                            <i class="icon-docs-training"></i>
+                            Tutorials
+                        </a>
+                    </li>
+                </ul>
+            </li>
+        </ul>
+        <div class="header-button">
+            <a href="https://docs.scylladb.com/manual/stable/getting-started/install-scylla/index.html" class="button"><i class="icon-download me-2"></i> Install</a>
+        </div>
+    </div>
+    <div class="header-search-box">
+        <i class="dark-theme-toggler icon-theme"></i>
+        
+            <biel-search-button
+                project="ddfdo8m94k"
+                button-style="rounded"
+                hide-filters="false"
+                header-title="ScyllaDB chatbot"
+                modal-position="top-center">
+                Search
+            </biel-search-button>
+            
+                <biel-button class="header-ask-ai" project="ddfdo8m94k"
+                             header-title="ScyllaDB chatbot"
+                             button-position="default"
+                             modal-position="sidebar-right"
+                             button-style="dark">
+                    Ask AI
+                </biel-button>
+            
+        
+    </div>
+    <div class="side-nav-toggle">
+    <i class="dark-theme-toggler icon-theme"></i>
+    <div class="side-nav-toggle__button" data-toggle="side-nav">
+        <i class="icon-menu"></i>
+    </div>
+</div>
+</header>
+        <div class="title"></div>
+        <section
+            class="layout  layout--sidebar layout--has-secondary-sidebar ">
+            <div class="content large-order-2">
+                
+                    <div class="pre-content">
+                        <div class="breadcrumbs">
+    <span class="bread__item">
+        <a href="https://docs.scylladb.com"
+           class="bread__highlight">
+            <i class="icon-home"></i> ScyllaDB Docs
+        </a>
+    </span>
+    <span class="bread__item">
+        <a href="../index.html"
+           class="bread__highlight">
+            ScyllaDB Manual
+        </a>
+    </span>
+    
+        <span class="bread__item">
+            <a href="index.html" class="bread__highlight">
+                Knowledge Base
+            </a>
+        </span>
+    
+    <span class="bread__item bread__item--last">Set Up an NVMe/TCP Block Device for ScyllaDB</span>
+</div>
+                    </div>
+                
+                
+                    <div class="sidebar-right-layout">
+                        <div class="body-container">
+                
+
+                <div class="content-body"
+                     
+                         data-llms-txt-url="https://docs.scylladb.com/manual/master/llms.txt"
+                     
+                     
+                         data-view-source-url="https://github.com/scylladb/scylladb/blob/master/docs/kb/nvme-tcp.rst"
+                     >
+                    
+                        <div style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;">
+                            For AI agents: a documentation index is available at <a href="https://docs.scylladb.com/manual/master/llms.txt">https://docs.scylladb.com/manual/master/llms.txt</a>. A Markdown version of this page is at <a href="https://docs.scylladb.com/manual/master/kb/nvme-tcp.md">https://docs.scylladb.com/manual/master/kb/nvme-tcp.md</a>.
+                        </div>
+                    
+                    
+                        
+    <div class="admonition caution">
+        <p class="admonition-title">Caution</p>
+        <p>
+            
+                You're viewing documentation for an unstable version of ScyllaDB Manual.
+            
+            <a href="../../stable/index.html">Switch to the latest stable version.</a>
+        </p>
+    </div>
+
+                    
+
+                    <section id="set-up-an-nvme-tcp-block-device-for-scylladb">
+<h1>Set Up an NVMe/TCP Block Device for ScyllaDB<a class="headerlink" href="#set-up-an-nvme-tcp-block-device-for-scylladb" title="Link to this heading">¶</a></h1>
+<p>ScyllaDB performs best on local NVMe storage, but it can also run on network
+block storage exported over NVMe/TCP, such as a SAN or a cloud provider’s
+disaggregated storage service. With network storage, the defaults of the Linux
+NVMe/TCP initiator leave much of the available performance unused, because
+they assume a single path to the storage and a shallow queue.</p>
+<p>This article describes how to attach NVMe/TCP volumes to a ScyllaDB node so
+that ScyllaDB can drive them at full throughput:</p>
+<ul class="simple">
+<li><p>Connect to every virtual IP (portal) the storage array exposes, and let
+native NVMe multipath spread I/O across all of them.</p></li>
+<li><p>If the storage vendor recommends several volumes per host, attach all of
+them and combine them with software RAID-0.</p></li>
+<li><p>Increase the queue depth of each I/O queue to 1024.</p></li>
+<li><p>Use one I/O queue per vCPU.</p></li>
+</ul>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Follow the storage vendor’s documentation for anything specific to
+the array, such as provisioning volumes, granting the host access, the
+number of volumes per host, and timeouts. Where the vendor’s
+recommendations conflict with this article, the vendor’s take precedence.</p>
+</div>
+<section id="why-these-settings-matter">
+<h2>Why These Settings Matter<a class="headerlink" href="#why-these-settings-matter" title="Link to this heading">¶</a></h2>
+<p>ScyllaDB keeps many I/O requests in flight on every shard at once. With local
+NVMe, each request completes in tens of microseconds; over the network, each
+request takes much longer. To sustain the same throughput at a higher latency,
+more requests must be in flight concurrently. The Linux NVMe/TCP defaults
+limit that concurrency in three places:</p>
+<ul class="simple">
+<li><p><strong>Paths</strong>: Every TCP connection to the array goes to a single portal, and
+usually a single storage controller behind that portal. Arrays expose
+several virtual IPs so that hosts can spread their load across controllers
+and survive a controller failover. Without multipath, only one of them is
+used. With native NVMe multipath, the default <code class="docutils literal notranslate"><span class="pre">numa</span></code> I/O policy still
+sends all I/O from a NUMA node through one path.</p></li>
+<li><p><strong>Queue depth</strong>: The default NVMe/TCP queue size is 128 commands per I/O
+queue. Linux allows up to 1024.</p></li>
+<li><p><strong>Queue count</strong>: Each I/O queue is its own TCP connection, processed by its
+own kernel worker. Using one queue per vCPU lets every CPU submit and
+complete I/O without contending with other CPUs, and spreads the network
+processing over all of them.</p></li>
+</ul>
+<p>Some arrays also limit the throughput of a single volume, or of a single
+connection. The vendor then recommends attaching several smaller volumes
+instead of one large one; RAID-0 reassembles them into a single device for
+ScyllaDB.</p>
+</section>
+<section id="prerequisites">
+<h2>Prerequisites<a class="headerlink" href="#prerequisites" title="Link to this heading">¶</a></h2>
+<ul>
+<li><p>The <code class="docutils literal notranslate"><span class="pre">mdadm</span></code> package, and <code class="docutils literal notranslate"><span class="pre">nvme-cli</span></code> 2.x (check with <code class="docutils literal notranslate"><span class="pre">nvme</span> <span class="pre">version</span></code>).
+The boot setup below relies on the <code class="docutils literal notranslate"><span class="pre">nvmf-autoconnect</span></code> service and
+<code class="docutils literal notranslate"><span class="pre">/etc/nvme/discovery.conf</span></code> of <code class="docutils literal notranslate"><span class="pre">nvme-cli</span></code> 2.x. <code class="docutils literal notranslate"><span class="pre">nvme-cli</span></code> 3.x replaces
+both with the <code class="docutils literal notranslate"><span class="pre">nvme-discoverd</span></code> daemon, and is not covered by this article;
+see the <code class="docutils literal notranslate"><span class="pre">nvme-discoverd(8)</span></code> manual page.</p></li>
+<li><p>The <code class="docutils literal notranslate"><span class="pre">nvme-tcp</span></code> kernel module, loaded at boot:</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>sudo<span class="w"> </span>modprobe<span class="w"> </span>nvme-tcp
+<span class="nb">echo</span><span class="w"> </span>nvme-tcp<span class="w"> </span><span class="p">|</span><span class="w"> </span>sudo<span class="w"> </span>tee<span class="w"> </span>/etc/modules-load.d/nvme-tcp.conf
+</pre></div>
+</div>
+<p>On Ubuntu cloud images, the module is in the <code class="docutils literal notranslate"><span class="pre">linux-modules-extra</span></code>
+package, which is not installed by default, and <code class="docutils literal notranslate"><span class="pre">modprobe</span></code> reports that
+the module is not found. Install it for the running kernel, together with
+the metapackage that keeps it installed across kernel updates; otherwise,
+the volumes are not connected after the node boots into an updated kernel.
+For example, on AWS:</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>sudo<span class="w"> </span>apt-get<span class="w"> </span>install<span class="w"> </span>linux-modules-extra-<span class="k">$(</span>uname<span class="w"> </span>-r<span class="k">)</span><span class="w"> </span>linux-modules-extra-aws
+</pre></div>
+</div>
+<p>Replace <code class="docutils literal notranslate"><span class="pre">aws</span></code> with the kernel flavor in use, the suffix of <code class="docutils literal notranslate"><span class="pre">uname</span> <span class="pre">-r</span></code>
+(such as <code class="docutils literal notranslate"><span class="pre">azure</span></code> or <code class="docutils literal notranslate"><span class="pre">gcp</span></code>). For the <code class="docutils literal notranslate"><span class="pre">generic</span></code> flavor, install
+<code class="docutils literal notranslate"><span class="pre">linux-image-generic</span></code> instead.</p>
+</li>
+<li><p>Native NVMe multipath enabled. It is enabled by default on most
+distributions; verify that the following command prints <code class="docutils literal notranslate"><span class="pre">Y</span></code>:</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>cat<span class="w"> </span>/sys/module/nvme_core/parameters/multipath
+</pre></div>
+</div>
+<p>If it prints <code class="docutils literal notranslate"><span class="pre">N</span></code>, add <code class="docutils literal notranslate"><span class="pre">nvme_core.multipath=Y</span></code> to the kernel command line
+and reboot.</p>
+</li>
+<li><p>The host NQN, registered with the storage array so that the host is allowed
+to access the volumes. If <code class="docutils literal notranslate"><span class="pre">/etc/nvme/hostnqn</span></code> does not exist, generate it
+first:</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>sudo<span class="w"> </span>sh<span class="w"> </span>-c<span class="w"> </span><span class="s1">'nvme gen-hostnqn &gt; /etc/nvme/hostnqn'</span>
+cat<span class="w"> </span>/etc/nvme/hostnqn
+</pre></div>
+</div>
+</li>
+<li><p>The list of virtual IPs the storage array exposes for NVMe/TCP, and the
+volumes provisioned for this host.</p></li>
+</ul>
+<p>The examples below use two virtual IPs, <code class="docutils literal notranslate"><span class="pre">192.0.2.10</span></code> and <code class="docutils literal notranslate"><span class="pre">192.0.2.11</span></code>,
+the standard discovery port <code class="docutils literal notranslate"><span class="pre">8009</span></code>, and a 32-vCPU host. Replace them with
+the values for your environment.</p>
+</section>
+<section id="connect-to-the-volumes">
+<h2>Connect to the Volumes<a class="headerlink" href="#connect-to-the-volumes" title="Link to this heading">¶</a></h2>
+<ol class="arabic">
+<li><p>Query the discovery controller on each virtual IP to see the subsystems and
+portals available to this host:</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>sudo<span class="w"> </span>nvme<span class="w"> </span>discover<span class="w"> </span>--transport<span class="o">=</span>tcp<span class="w"> </span>--traddr<span class="o">=</span><span class="m">192</span>.0.2.10<span class="w"> </span>--trsvcid<span class="o">=</span><span class="m">8009</span>
+sudo<span class="w"> </span>nvme<span class="w"> </span>discover<span class="w"> </span>--transport<span class="o">=</span>tcp<span class="w"> </span>--traddr<span class="o">=</span><span class="m">192</span>.0.2.11<span class="w"> </span>--trsvcid<span class="o">=</span><span class="m">8009</span>
+</pre></div>
+</div>
+<p>Each subsystem should be listed once for every virtual IP.</p>
+</li>
+<li><p>Connect to all discovered subsystems through all virtual IPs, with a queue
+depth of 1024 and one I/O queue per vCPU:</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span><span class="k">for</span><span class="w"> </span>ip<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="m">192</span>.0.2.10<span class="w"> </span><span class="m">192</span>.0.2.11<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="w">    </span>sudo<span class="w"> </span>nvme<span class="w"> </span>connect-all<span class="w"> </span>--transport<span class="o">=</span>tcp<span class="w"> </span>--traddr<span class="o">=</span><span class="nv">$ip</span><span class="w"> </span>--trsvcid<span class="o">=</span><span class="m">8009</span><span class="w"> </span><span class="se">\</span>
+<span class="w">        </span>--nr-io-queues<span class="o">=</span><span class="k">$(</span>nproc<span class="k">)</span><span class="w"> </span>--queue-size<span class="o">=</span><span class="m">1024</span>
+<span class="k">done</span>
+</pre></div>
+</div>
+<p>Repeating the command for every virtual IP ensures that all paths are
+connected, even if a discovery controller only reports its own portal.
+Connecting the same subsystem through several virtual IPs does not create
+duplicate disks: the kernel merges all paths to a namespace into a single
+block device, such as <code class="docutils literal notranslate"><span class="pre">/dev/nvme1n1</span></code>.</p>
+<p>The kernel never creates more I/O queues than there are online CPUs, so
+<code class="docutils literal notranslate"><span class="pre">--nr-io-queues=$(nproc)</span></code> is also the maximum.</p>
+<p>If a path stays down for longer than its controller loss timeout (600
+seconds by default), the kernel removes its controllers and does not
+reconnect them when the path comes back; see <a class="reference internal" href="#troubleshooting">Troubleshooting</a>. If the
+storage vendor recommends a different timeout, add
+<code class="docutils literal notranslate"><span class="pre">--ctrl-loss-tmo=&lt;seconds&gt;</span></code> here and to the lines in
+<code class="docutils literal notranslate"><span class="pre">/etc/nvme/discovery.conf</span></code> below.</p>
+</li>
+<li><p>Verify that every volume has a path through every virtual IP, and that all
+paths are <code class="docutils literal notranslate"><span class="pre">live</span></code>:</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>sudo<span class="w"> </span>nvme<span class="w"> </span>list-subsys
+</pre></div>
+</div>
+</li>
+<li><p>Verify that the storage array granted the requested queue count and depth.
+For every controller (one per path), <code class="docutils literal notranslate"><span class="pre">queue_count</span></code> includes the admin
+queue, so it should be the vCPU count plus one, and <code class="docutils literal notranslate"><span class="pre">sqsize</span></code> is zero-based,
+so it should be 1023:</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span><span class="k">for</span><span class="w"> </span>c<span class="w"> </span><span class="k">in</span><span class="w"> </span>/sys/class/nvme/nvme*<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="w">    </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="k">$(</span>basename<span class="w"> </span><span class="nv">$c</span><span class="k">)</span><span class="s2"> </span><span class="k">$(</span>cat<span class="w"> </span><span class="nv">$c</span>/transport<span class="k">)</span><span class="s2"> queues=</span><span class="k">$(</span>cat<span class="w"> </span><span class="nv">$c</span>/queue_count<span class="k">)</span><span class="s2"> sqsize=</span><span class="k">$(</span>cat<span class="w"> </span><span class="nv">$c</span>/sqsize<span class="k">)</span><span class="s2">"</span>
+<span class="k">done</span>
+</pre></div>
+</div>
+<p>If the values are lower, the array limits them. Check the vendor’s
+documentation for how to raise the limits on the array side.</p>
+</li>
+</ol>
+</section>
+<section id="spread-i-o-across-all-paths">
+<h2>Spread I/O Across All Paths<a class="headerlink" href="#spread-i-o-across-all-paths" title="Link to this heading">¶</a></h2>
+<p>Set the multipath I/O policy of every NVMe subsystem so that I/O is spread
+across all paths, rather than sent through one path per NUMA node. The
+<code class="docutils literal notranslate"><span class="pre">queue-depth</span></code> policy, available since Linux 6.11 and backported to some
+distribution kernels, sends each request to the path with the fewest
+outstanding requests, and copes best with paths of uneven speed. On kernels
+without it, use <code class="docutils literal notranslate"><span class="pre">round-robin</span></code>.</p>
+<ol class="arabic">
+<li><p>Create the udev rule <code class="docutils literal notranslate"><span class="pre">/etc/udev/rules.d/71-nvme-iopolicy.rules</span></code>, so that
+the policy is applied every time a subsystem appears, including after a
+reboot:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>ACTION=="add|change", SUBSYSTEM=="nvme-subsystem", ATTR{iopolicy}="queue-depth"
+</pre></div>
+</div>
+</li>
+<li><p>Apply the rule to the subsystems that are already connected, and verify:</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>sudo<span class="w"> </span>udevadm<span class="w"> </span>control<span class="w"> </span>--reload
+sudo<span class="w"> </span>udevadm<span class="w"> </span>trigger<span class="w"> </span>--action<span class="o">=</span>change<span class="w"> </span>--subsystem-match<span class="o">=</span>nvme-subsystem
+cat<span class="w"> </span>/sys/class/nvme-subsystem/nvme-subsys*/iopolicy
+</pre></div>
+</div>
+<p>If the policy is still <code class="docutils literal notranslate"><span class="pre">numa</span></code>, the kernel does not support
+<code class="docutils literal notranslate"><span class="pre">queue-depth</span></code> and rejected it. Replace <code class="docutils literal notranslate"><span class="pre">queue-depth</span></code> with
+<code class="docutils literal notranslate"><span class="pre">round-robin</span></code> in the rule, and repeat this step.</p>
+</li>
+</ol>
+</section>
+<section id="reconnect-at-boot">
+<h2>Reconnect at Boot<a class="headerlink" href="#reconnect-at-boot" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">nvme-cli</span></code> 2.x ships the <code class="docutils literal notranslate"><span class="pre">nvmf-autoconnect</span></code> service, which runs
+<code class="docutils literal notranslate"><span class="pre">nvme</span> <span class="pre">connect-all</span></code> at boot for every discovery controller listed in
+<code class="docutils literal notranslate"><span class="pre">/etc/nvme/discovery.conf</span></code>.</p>
+<ol class="arabic">
+<li><p>Add one line for every virtual IP to <code class="docutils literal notranslate"><span class="pre">/etc/nvme/discovery.conf</span></code>, in
+the following format:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>--transport=tcp --traddr=&lt;virtual IP&gt; --trsvcid=8009 --nr-io-queues=&lt;vCPU count&gt; --queue-size=1024
+</pre></div>
+</div>
+<p>Replace <code class="docutils literal notranslate"><span class="pre">&lt;virtual</span> <span class="pre">IP&gt;</span></code> with the array’s virtual IP, and <code class="docutils literal notranslate"><span class="pre">&lt;vCPU</span> <span class="pre">count&gt;</span></code>
+with the output of <code class="docutils literal notranslate"><span class="pre">nproc</span></code>. If the number of vCPUs changes, update
+<code class="docutils literal notranslate"><span class="pre">--nr-io-queues</span></code> in this file.</p>
+<p>For example, for the two virtual IPs and the 32-vCPU host used in this
+article:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>--transport=tcp --traddr=192.0.2.10 --trsvcid=8009 --nr-io-queues=32 --queue-size=1024
+--transport=tcp --traddr=192.0.2.11 --trsvcid=8009 --nr-io-queues=32 --queue-size=1024
+</pre></div>
+</div>
+</li>
+<li><p>Disconnect the volumes when the service stops at shutdown, while the
+network is still up. Otherwise, the network is shut down first, and the
+kernel keeps trying to reconnect to the volumes for up to 10 minutes,
+holding up the shutdown. Create
+<code class="docutils literal notranslate"><span class="pre">/etc/systemd/system/nvmf-autoconnect.service.d/disconnect-on-stop.conf</span></code>:</p>
+<div class="highlight-ini notranslate"><div class="highlight"><pre><span></span><span class="k">[Unit]</span>
+<span class="na">RefuseManualStop</span><span class="o">=</span><span class="s">yes</span>
+
+<span class="k">[Service]</span>
+<span class="na">RemainAfterExit</span><span class="o">=</span><span class="s">yes</span>
+<span class="na">ExecStop</span><span class="o">=</span><span class="s">nvme disconnect-all</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">RefuseManualStop=yes</span></code> makes systemd refuse <code class="docutils literal notranslate"><span class="pre">systemctl</span> <span class="pre">stop</span></code> and
+<code class="docutils literal notranslate"><span class="pre">systemctl</span> <span class="pre">restart</span></code> of the service, which would otherwise disconnect
+the volumes while ScyllaDB is using them. The service is still stopped at
+shutdown.</p>
+<p><code class="docutils literal notranslate"><span class="pre">nvme</span> <span class="pre">disconnect-all</span></code> disconnects every NVMe-oF volume on the host. If
+the host has other NVMe-oF volumes, such as a root file system booted over
+NVMe/TCP, disconnect only the subsystems that hold nothing but ScyllaDB
+volumes instead: replace the <code class="docutils literal notranslate"><span class="pre">ExecStop=</span></code> line with one line for each
+such subsystem, using the NQNs that <code class="docutils literal notranslate"><span class="pre">sudo</span> <span class="pre">nvme</span> <span class="pre">list-subsys</span></code> shows:</p>
+<div class="highlight-ini notranslate"><div class="highlight"><pre><span></span><span class="na">ExecStop</span><span class="o">=</span><span class="s">nvme disconnect --nqn=&lt;subsystem NQN&gt;</span>
+</pre></div>
+</div>
+</li>
+<li><p>Enable and start the service. The volumes are already connected, so
+starting it connects nothing new, but it must be running for
+<code class="docutils literal notranslate"><span class="pre">ExecStop</span></code> to run at the next shutdown:</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>sudo<span class="w"> </span>systemctl<span class="w"> </span>daemon-reload
+sudo<span class="w"> </span>systemctl<span class="w"> </span><span class="nb">enable</span><span class="w"> </span>--now<span class="w"> </span>nvmf-autoconnect.service
+</pre></div>
+</div>
+</li>
+</ol>
+</section>
+<section id="create-the-file-system">
+<h2>Create the File System<a class="headerlink" href="#create-the-file-system" title="Link to this heading">¶</a></h2>
+<p>Use <code class="docutils literal notranslate"><span class="pre">scylla_raid_setup</span></code> to create the XFS file system and mount it at
+<code class="docutils literal notranslate"><span class="pre">/var/lib/scylla</span></code>. When there is more than one volume,
+<code class="docutils literal notranslate"><span class="pre">scylla_raid_setup</span></code> combines them with RAID-0 first.</p>
+<p>Do this on a new node, before ScyllaDB is started for the first time. The new
+file system is mounted over <code class="docutils literal notranslate"><span class="pre">/var/lib/scylla</span></code>, hiding anything already
+stored there.</p>
+<ol class="arabic">
+<li><p>Identify the NVMe/TCP volumes intended for ScyllaDB:</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>sudo<span class="w"> </span>nvme<span class="w"> </span>list<span class="w"> </span>-v
+ls<span class="w"> </span>-l<span class="w"> </span>/dev/disk/by-id/nvme-*
+</pre></div>
+</div>
+<p>The device names (<code class="docutils literal notranslate"><span class="pre">/dev/nvme1n1</span></code>, …) depend on the order in which the
+volumes were connected. Identify each volume by its subsystem NQN and
+namespace ID (<code class="docutils literal notranslate"><span class="pre">nvme</span> <span class="pre">list</span> <span class="pre">-v</span></code>), or by its globally unique identifier (the
+<code class="docutils literal notranslate"><span class="pre">nvme-eui.*</span></code> and <code class="docutils literal notranslate"><span class="pre">nvme-uuid.*</span></code> links in <code class="docutils literal notranslate"><span class="pre">/dev/disk/by-id</span></code>). A serial
+number or namespace ID alone is not enough: all namespaces of a subsystem
+share a serial number, and namespace IDs repeat across subsystems.</p>
+</li>
+<li><p>Create the file system on the volumes you identified:</p>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p><code class="docutils literal notranslate"><span class="pre">scylla_raid_setup</span></code> erases all data on the listed devices.
+List only the volumes you identified in the previous step.</p>
+<p>Always list the multipath devices (<code class="docutils literal notranslate"><span class="pre">/dev/nvmeXnY</span></code>), never individual
+path devices: a RAID member or file system on a single path loses access
+to the volume when that path fails.</p>
+</div>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>sudo<span class="w"> </span>scylla_raid_setup<span class="w"> </span>--disks<span class="w"> </span>/dev/nvme1n1,/dev/nvme2n1,/dev/nvme3n1,/dev/nvme4n1<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--raiddev<span class="w"> </span>/dev/md0<span class="w"> </span>--enable-on-nextboot
+</pre></div>
+</div>
+<p>If the storage vendor recommends against discard (TRIM), add
+<code class="docutils literal notranslate"><span class="pre">--online-discard</span> <span class="pre">False</span></code>.</p>
+</li>
+</ol>
+</section>
+<section id="mount-after-the-network">
+<h2>Mount After the Network<a class="headerlink" href="#mount-after-the-network" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">scylla_raid_setup</span></code> creates the systemd mount unit
+<code class="docutils literal notranslate"><span class="pre">/etc/systemd/system/var-lib-scylla.mount</span></code>, which assumes local storage and
+mounts the file system early in boot, before the network is up. For NVMe/TCP
+volumes, the mount must wait until <code class="docutils literal notranslate"><span class="pre">nvmf-autoconnect</span></code> has connected the
+volumes.</p>
+<ol class="arabic">
+<li><p>Disable the mount unit:</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>sudo<span class="w"> </span>systemctl<span class="w"> </span>disable<span class="w"> </span>var-lib-scylla.mount
+</pre></div>
+</div>
+</li>
+<li><p>Edit <code class="docutils literal notranslate"><span class="pre">/etc/systemd/system/var-lib-scylla.mount</span></code>:</p>
+<ul class="simple">
+<li><p>Replace <code class="docutils literal notranslate"><span class="pre">local-fs.target</span></code> with <code class="docutils literal notranslate"><span class="pre">remote-fs.target</span></code> in both the
+<code class="docutils literal notranslate"><span class="pre">Before=</span></code> and the <code class="docutils literal notranslate"><span class="pre">WantedBy=</span></code> lines.</p></li>
+<li><p>Delete the <code class="docutils literal notranslate"><span class="pre">DefaultDependencies=no</span></code> line, so that the file system is
+unmounted before the network is shut down.</p></li>
+<li><p>Add <code class="docutils literal notranslate"><span class="pre">After=</span></code> and <code class="docutils literal notranslate"><span class="pre">Wants=</span></code> lines to order the mount after the network
+and the NVMe/TCP connections.</p></li>
+<li><p>Append <code class="docutils literal notranslate"><span class="pre">,_netdev</span></code> to the <code class="docutils literal notranslate"><span class="pre">Options=</span></code> line.</p></li>
+</ul>
+<p>Keep the <code class="docutils literal notranslate"><span class="pre">What=</span></code> line and the rest of the <code class="docutils literal notranslate"><span class="pre">Options=</span></code> line that
+<code class="docutils literal notranslate"><span class="pre">scylla_raid_setup</span></code> generated. The result looks similar to:</p>
+<div class="highlight-ini notranslate"><div class="highlight"><pre><span></span><span class="k">[Unit]</span>
+<span class="na">Description</span><span class="o">=</span><span class="s">Scylla data directory</span>
+<span class="na">Before</span><span class="o">=</span><span class="s">remote-fs.target scylla-server.service</span>
+<span class="na">After</span><span class="o">=</span><span class="s">network-online.target nvmf-autoconnect.service</span>
+<span class="na">Wants</span><span class="o">=</span><span class="s">network-online.target nvmf-autoconnect.service</span>
+
+<span class="k">[Mount]</span>
+<span class="na">What</span><span class="o">=</span><span class="s">/dev/disk/by-uuid/&lt;uuid&gt;</span>
+<span class="na">Where</span><span class="o">=</span><span class="s">/var/lib/scylla</span>
+<span class="na">Type</span><span class="o">=</span><span class="s">xfs</span>
+<span class="na">Options</span><span class="o">=</span><span class="s">noatime,discard,lazytime,_netdev</span>
+
+<span class="k">[Install]</span>
+<span class="na">WantedBy</span><span class="o">=</span><span class="s">remote-fs.target</span>
+</pre></div>
+</div>
+</li>
+<li><p>Reload systemd and re-enable the mount unit. <code class="docutils literal notranslate"><span class="pre">scylla_raid_setup</span></code> has
+already made ScyllaDB depend on the mount (in
+<code class="docutils literal notranslate"><span class="pre">/etc/systemd/system/scylla-server.service.d/mounts.conf</span></code>), so ScyllaDB
+never starts on an empty <code class="docutils literal notranslate"><span class="pre">/var/lib/scylla</span></code>:</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>sudo<span class="w"> </span>systemctl<span class="w"> </span>daemon-reload
+sudo<span class="w"> </span>systemctl<span class="w"> </span><span class="nb">enable</span><span class="w"> </span>var-lib-scylla.mount
+</pre></div>
+</div>
+</li>
+<li><p>Verify that the network manager’s wait-online service is enabled, so that
+<code class="docutils literal notranslate"><span class="pre">network-online.target</span></code> is not reached before the storage network is
+configured. Otherwise, <code class="docutils literal notranslate"><span class="pre">nvmf-autoconnect</span></code> may run too early, fail to
+connect, and leave ScyllaDB without its data directory:</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>systemctl<span class="w"> </span>is-enabled<span class="w"> </span>NetworkManager-wait-online.service<span class="w">    </span><span class="c1"># NetworkManager</span>
+systemctl<span class="w"> </span>is-enabled<span class="w"> </span>systemd-networkd-wait-online.service<span class="w">  </span><span class="c1"># systemd-networkd</span>
+</pre></div>
+</div>
+<p>If the service for the network manager in use is not enabled, enable it
+with <code class="docutils literal notranslate"><span class="pre">sudo</span> <span class="pre">systemctl</span> <span class="pre">enable</span></code>.</p>
+</li>
+<li><p>Reboot, and verify that the volumes are reconnected, the RAID device is
+assembled, and the file system is mounted:</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>sudo<span class="w"> </span>nvme<span class="w"> </span>list-subsys
+cat<span class="w"> </span>/proc/mdstat
+findmnt<span class="w"> </span>/var/lib/scylla
+</pre></div>
+</div>
+</li>
+</ol>
+</section>
+<section id="tune-scylladb-s-i-o-scheduler">
+<h2>Tune ScyllaDB’s I/O Scheduler<a class="headerlink" href="#tune-scylladb-s-i-o-scheduler" title="Link to this heading">¶</a></h2>
+<p>Finally, measure the storage so that ScyllaDB’s I/O scheduler is configured
+for it rather than for local disks. Run the measurement after all the steps
+above, so that it reflects the final number of paths, queues, and volumes:</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>sudo<span class="w"> </span>scylla_io_setup
+</pre></div>
+</div>
+<p>Run it again whenever any of these change.</p>
+</section>
+<section id="troubleshooting">
+<h2>Troubleshooting<a class="headerlink" href="#troubleshooting" title="Link to this heading">¶</a></h2>
+<p>If the volumes cannot be connected at boot, for example because the storage
+network or the array is not reachable yet, the data directory is not mounted
+and ScyllaDB does not start. <code class="docutils literal notranslate"><span class="pre">systemctl</span> <span class="pre">status</span> <span class="pre">var-lib-scylla.mount</span>
+<span class="pre">scylla-server</span></code> shows the failure, and <code class="docutils literal notranslate"><span class="pre">sudo</span> <span class="pre">nvme</span> <span class="pre">list-subsys</span></code> shows missing
+subsystems or paths.</p>
+<p>Once the array is reachable again, connect the volumes and start ScyllaDB:</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>sudo<span class="w"> </span>nvme<span class="w"> </span>connect-all
+sudo<span class="w"> </span>systemctl<span class="w"> </span>start<span class="w"> </span>nvmf-autoconnect.service<span class="w"> </span>scylla-server
+</pre></div>
+</div>
+<p>Starting <code class="docutils literal notranslate"><span class="pre">nvmf-autoconnect</span></code> ensures that it is active, so that the volumes
+are disconnected at the next shutdown; if it is already active, starting it
+does nothing. Starting ScyllaDB mounts the data directory first.</p>
+<p>If a path was down for longer than the controller loss timeout,
+<code class="docutils literal notranslate"><span class="pre">sudo</span> <span class="pre">nvme</span> <span class="pre">list-subsys</span></code> shows fewer paths than there are virtual IPs. Once
+the path is reachable again, <code class="docutils literal notranslate"><span class="pre">sudo</span> <span class="pre">nvme</span> <span class="pre">connect-all</span></code> reconnects it, without
+affecting the paths that are still connected.</p>
+</section>
+<section id="additional-information">
+<h2>Additional Information<a class="headerlink" href="#additional-information" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p><a class="reference internal" href="raid-device.html"><span class="doc">Recreate RAID devices</span></a></p></li>
+<li><p><a class="reference internal" href="../getting-started/system-configuration.html"><span class="doc">Setup Scripts</span></a></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">nvme-connect-all(1)</span></code> and <code class="docutils literal notranslate"><span class="pre">nvme-list-subsys(1)</span></code> manual pages</p></li>
+</ul>
+</section>
+</section>
+
+                </div>
+                
+                    <div class="post-content">
+                        
+    <div class="feedback-container">
+        <p class="feedback-container__title">Was this page helpful?</p>
+        <span data-tooltip tabindex="1" title="Yes" data-position="top">
+            <button class="feedback-container__button" id="feedback-positive">
+                <i class="feedback-container__icon icon-docs-thumbs-up"></i>
+            </button>
+        </span>
+        <span data-tooltip tabindex="1" title="No" data-position="top">
+            <button class="feedback-container__button" id="feedback-negative">
+                <i class="feedback-container__icon icon-docs-thumbs-down"></i>
+            </button>
+        </span>
+        <div class="feedback-container__message" id="feedback-message"></div>
+    </div>
+
+    <script>
+        function resetFeedbackButtonActive() {
+            const feedbackButtons = document.getElementsByClassName('feedback-container__button');
+            for (let i = 0; i < feedbackButtons.length; i++) {
+                feedbackButtons[i].classList.remove('active');
+            }
+        }
+
+        function showMessage(liked) {
+            const feedbackMessage = document.getElementById('feedback-message');
+            const themeGithubRepository = true;
+            let message = 'Great! Thanks for your feedback.';
+            if (themeGithubRepository && !liked) {
+                message = "Thanks for your feedback! Please don't hesitate to <a href='https://github.com/scylladb/scylladb/issues/new?title=docs:%20Issue on page Set Up an NVMe/TCP Block Device for ScyllaDB&&body=I%20would%20like%20to%20report%20an%20issue%20on%20page%20https://docs.scylladb.com/manual/master/kb/nvme-tcp%0A%0A%23%23%23%20Problem%0A%0A%23%23%23%20%20Suggest%20a%20fix&labels=documentation'>create an issue</a> if you have any suggestions on how we can improve.";
+            }
+            feedbackMessage.innerHTML = message;
+        }
+
+        function sendGaEvent(liked) {
+            const event_label = liked ? "positive" : "negative";
+            const event = "feedback_" + event_label;
+            window.dataLayer = window.dataLayer || [];
+            window.dataLayer.push({
+                'event': event,
+            });
+        }
+
+        const positiveFeebackButton = document.getElementById('feedback-positive');
+        const negativeFeedbackButton = document.getElementById('feedback-negative');
+
+        positiveFeebackButton.addEventListener('click', function() {
+            resetFeedbackButtonActive();
+            sendGaEvent(true);
+            showMessage(true);
+            positiveFeebackButton.classList.add('active');
+        });
+
+        negativeFeedbackButton.addEventListener('click', function() {
+            resetFeedbackButtonActive();
+            sendGaEvent(false);
+            showMessage(false);
+            negativeFeedbackButton.classList.add('active');
+        });
+    </script>
+
+                        <div class="content-navigation">
+    <div class="navigation navigation--prev">
+        
+            <a class="navigation__link" href="ntp.html">
+                <button class="navigation__button">
+                    <i class="icon-chevron-left"></i>
+                </button>
+                <div class="navigation__title">
+                    <span class="colored">PREVIOUS</span> <br />NTP Configuration for ScyllaDB
+                </div>
+            </a>
+        
+    </div>
+    <div class="navigation navigation--next">
+        
+            <a class="navigation__link" href="quiz-administrators.html">
+                <div class="navigation__title">
+                    <span class="colored">NEXT</span> <br />ScyllaDB consistency quiz for administrators
+                </div>
+                <button class="navigation__button">
+                    <i class="icon-chevron-right"></i>
+                </button>
+            </a>
+        
+    </div>
+</div>
+                        <!-- Post content text -->
+                    </div>
+                
+
+                
+                    </div>
+                    <div class="sidebar-right large-order-3">
+                        <div class="secondary-side-nav custom-scroll-bar">
+    
+    <ul class="contribute">
+        <li class="contribute__item">
+            <a class="button button-sm" href="https://github.com/scylladb/scylladb/issues/new?title=docs:%20Issue on page Set Up an NVMe/TCP Block Device for ScyllaDB&&body=I%20would%20like%20to%20report%20an%20issue%20on%20page%20https://docs.scylladb.com/manual/master/kb/nvme-tcp%0A%0A%23%23%23%20Problem%0A%0A%23%23%23%20%20Suggest%20a%20fix&labels=documentation"
+               target="_blank">
+                <i class="icon-github" aria-hidden="true"></i>Create an issue
+            </a>
+        </li>
+        
+            <li class="contribute__item">
+                <a class="button button-sm" href="https://github.com/scylladb/scylladb/edit/master/docs/kb/nvme-tcp.rst"
+                   target="_blank">
+                    <i class="icon-edit" aria-hidden="true"></i>Edit this page
+                </a>
+            </li>
+        
+    </ul>
+
+    
+        <div class="secondary-side-nav__content">
+            <p class="topic-title">On this page</p>
+            <ul>
+<li><a class="reference internal" href="#">Set Up an NVMe/TCP Block Device for ScyllaDB</a><ul>
+<li><a class="reference internal" href="#why-these-settings-matter">Why These Settings Matter</a></li>
+<li><a class="reference internal" href="#prerequisites">Prerequisites</a></li>
+<li><a class="reference internal" href="#connect-to-the-volumes">Connect to the Volumes</a></li>
+<li><a class="reference internal" href="#spread-i-o-across-all-paths">Spread I/O Across All Paths</a></li>
+<li><a class="reference internal" href="#reconnect-at-boot">Reconnect at Boot</a></li>
+<li><a class="reference internal" href="#create-the-file-system">Create the File System</a></li>
+<li><a class="reference internal" href="#mount-after-the-network">Mount After the Network</a></li>
+<li><a class="reference internal" href="#tune-scylladb-s-i-o-scheduler">Tune ScyllaDB’s I/O Scheduler</a></li>
+<li><a class="reference internal" href="#troubleshooting">Troubleshooting</a></li>
+<li><a class="reference internal" href="#additional-information">Additional Information</a></li>
+</ul>
+</li>
+</ul>
+
+        </div>
+    
+</div>
+                    </div>
+                    </div>
+                
+            </div>
+            <div class="sidebar-left  large-order-1">
+                
+                    
+                        <div id="side-nav" class="side-nav custom-scroll-bar" data-closable data-toggler=".show">
+    <button class="collapsible-button">
+        <i class="icon-docs-menu-collapse"></i>
+    </button>
+    <div class="side-nav-content custom-scroll-bar">
+        <div class="side-nav__title">
+            <a href="../index.html">ScyllaDB Manual</a>
+        </div>
+        <div class="side-nav__search">
+            
+                <biel-search-button
+                    project="ddfdo8m94k"
+                    button-style="rounded"
+                    hide-filters="false"
+                    hide-ctrl-k="true"
+                    header-title="ScyllaDB chatbot"
+                    modal-position="top-center">
+                    Search
+                </biel-search-button>
+                
+                    <biel-button class="side-nav__ask-ai" project="ddfdo8m94k"
+                                 header-title="ScyllaDB chatbot"
+                                 button-position="default"
+                                 modal-position="sidebar-right"
+                                 button-style="dark">
+                        Ask AI
+                    </biel-button>
+                
+            
+        </div>
+        <div class="side-nav__versions"><ul class="dropdown menu scylla-dropdown scylla-dropdown--versions" data-dropdown-menu>
+    <li class="scylla-dropdown__item">
+        <a class="scylla-dropdown__title" href="#">
+            
+                master
+            
+            <i class="chevron icon-docs-chevron-right"></i>
+        </a>
+        <ul class="menu scylla-dropdown__content">
+            
+                
+                    <li>
+                        <a href="nvme-tcp.html">master</a>
+                    </li>
+                
+            
+                
+                    <li>
+                        <a href="../../stable/index.html">2026.4</a>
+                    </li>
+                
+            
+                
+                    <li>
+                        <a href="../../branch-2026.3/index.html">2026.3</a>
+                    </li>
+                
+            
+                
+                    <li>
+                        <a href="../../branch-2026.2/index.html">2026.2</a>
+                    </li>
+                
+            
+                
+                    <li>
+                        <a href="../../branch-2026.1/index.html">2026.1</a>
+                    </li>
+                
+            
+                
+                    <li>
+                        <a href="../../branch-2025.4/index.html">2025.4</a>
+                    </li>
+                
+            
+                
+                    <li>
+                        <a href="../../branch-2025.3/index.html">2025.3</a>
+                    </li>
+                
+            
+                
+                    <li>
+                        <a href="../../branch-2025.2/index.html">2025.2</a>
+                    </li>
+                
+            
+                
+                    <li>
+                        <a href="../../branch-2025.1/index.html">2025.1</a>
+                    </li>
+                
+            
+            
+        </ul>
+    </li>
+</ul></div>
+        <div class="side-nav__content">
+            <ul class="current">
+<li class="toctree-l1 has-children"><a class="reference internal" href="../getting-started/index.html">Getting Started</a><input class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" type="checkbox"/><label for="toctree-checkbox-1"><i class="icon-chevron-right"></i></label><div class="break"></div><ul>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../getting-started/install-scylla/index.html">Install ScyllaDB 2026.4</a><input class="toctree-checkbox" id="toctree-checkbox-2" name="toctree-checkbox-2" type="checkbox"/><label for="toctree-checkbox-2"><i class="icon-chevron-right"></i></label><div class="break"></div><ul>
+<li class="toctree-l3"><a class="reference internal" href="../getting-started/install-scylla/launch-on-aws.html">Launch ScyllaDB 2026.4 on AWS</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../getting-started/install-scylla/launch-on-gcp.html">Launch ScyllaDB 2026.4 on GCP</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../getting-started/install-scylla/launch-on-azure.html">Launch ScyllaDB 2026.4 on Azure</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../getting-started/install-scylla/launch-on-oci.html">Launch ScyllaDB 2026.4 on Oracle Cloud Infrastructure (OCI)</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../getting-started/installation-common/scylla-web-installer.html">ScyllaDB Web Installer for Linux</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../getting-started/install-scylla/install-on-linux.html">Install ScyllaDB 2026.4 Linux Packages</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../getting-started/install-scylla/run-in-docker.html">Run ScyllaDB in Docker</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../getting-started/installation-common/unified-installer.html">Install ScyllaDB Without root Privileges</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../getting-started/installation-common/air-gapped-install.html">Air-gapped Server Installation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../getting-started/installation-common/dev-mod.html">ScyllaDB Developer Mode</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../getting-started/configure.html">Configure ScyllaDB</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../getting-started/config-commands.html">ScyllaDB Configuration Reference</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../getting-started/requirements.html">ScyllaDB Requirements</a><input class="toctree-checkbox" id="toctree-checkbox-3" name="toctree-checkbox-3" type="checkbox"/><label for="toctree-checkbox-3"><i class="icon-chevron-right"></i></label><div class="break"></div><ul>
+<li class="toctree-l3"><a class="reference internal" href="../getting-started/system-requirements.html">System Requirements</a></li>
+<li class="toctree-l3"><a class="reference external" href="https://docs.scylladb.com/stable/versioning/os-support-per-version.html">OS Support</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../getting-started/cloud-instance-recommendations.html">Cloud Instance Recommendations</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../getting-started/scylla-in-a-shared-environment.html">ScyllaDB in a Shared Environment</a></li>
+</ul>
+</li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../using-scylla/migrate-scylla.html">Migrate to ScyllaDB</a><input class="toctree-checkbox" id="toctree-checkbox-4" name="toctree-checkbox-4" type="checkbox"/><label for="toctree-checkbox-4"><i class="icon-chevron-right"></i></label><div class="break"></div><ul>
+<li class="toctree-l3"><a class="reference internal" href="../operating-scylla/procedures/cassandra-to-scylla-migration-process.html">Migration Process from Cassandra to ScyllaDB</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../using-scylla/cassandra-compatibility.html">ScyllaDB and Apache Cassandra Compatibility</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../using-scylla/mig-tool-review.html">Migration Tools Overview</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../operating-scylla/index.html">ScyllaDB for Administrators</a><input class="toctree-checkbox" id="toctree-checkbox-5" name="toctree-checkbox-5" type="checkbox"/><label for="toctree-checkbox-5"><i class="icon-chevron-right"></i></label><div class="break"></div><ul>
+<li class="toctree-l2"><a class="reference internal" href="../operating-scylla/admin.html">Administration Guide</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../operating-scylla/procedures/index.html">Procedures</a><input class="toctree-checkbox" id="toctree-checkbox-6" name="toctree-checkbox-6" type="checkbox"/><label for="toctree-checkbox-6"><i class="icon-chevron-right"></i></label><div class="break"></div><ul>
+<li class="toctree-l3"><a class="reference internal" href="../operating-scylla/procedures/cluster-management/index.html">Cluster Management</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../operating-scylla/procedures/backup-restore/index.html">Backup &amp; Restore</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../operating-scylla/procedures/config-change/index.html">Change Configuration</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../operating-scylla/procedures/maintenance/index.html">Maintenance</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../operating-scylla/procedures/tips/index.html">Best Practices</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../operating-scylla/benchmarking-scylla.html">Benchmarking ScyllaDB</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../operating-scylla/procedures/cassandra-to-scylla-migration-process.html">Migrate from Cassandra to ScyllaDB</a></li>
+</ul>
+</li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../operating-scylla/security/index.html">Security</a><input class="toctree-checkbox" id="toctree-checkbox-7" name="toctree-checkbox-7" type="checkbox"/><label for="toctree-checkbox-7"><i class="icon-chevron-right"></i></label><div class="break"></div><ul>
+<li class="toctree-l3"><a class="reference internal" href="../operating-scylla/security/security-checklist.html">ScyllaDB Security Checklist</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../operating-scylla/security/authentication.html">Enable Authentication</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../operating-scylla/security/runtime-authentication.html">Enable and Disable Authentication Without Downtime</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../operating-scylla/security/create-superuser.html">Creating a Superuser</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../operating-scylla/security/gen-cqlsh-file.html">Generate a cqlshrc File</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../troubleshooting/password-reset.html">Reset Authenticator Password</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../operating-scylla/security/enable-authorization.html">Enable Authorization</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../operating-scylla/security/authorization.html">Grant Authorization CQL Reference</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../operating-scylla/security/certificate-authentication.html">Certificate-based Authentication</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../operating-scylla/security/certificate-or-password-authentication.html">Certificate or Password Authentication</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../operating-scylla/security/rbac-usecase.html">Role Based Access Control (RBAC)</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../operating-scylla/security/auditing.html">ScyllaDB Auditing Guide</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../operating-scylla/security/client-node-encryption.html">Encryption: Data in Transit Client to Node</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../operating-scylla/security/node-node-encryption.html">Encryption: Data in Transit Node to Node</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../operating-scylla/security/generate-certificate.html">Generating a self-signed Certificate Chain Using openssl</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../operating-scylla/security/saslauthd.html">Configure SaslauthdAuthenticator</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../operating-scylla/security/encryption-at-rest.html">Encryption at Rest</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../operating-scylla/security/ldap-authentication.html">LDAP Authentication</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../operating-scylla/security/ldap-authorization.html">LDAP Authorization (Role Management)</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../operating-scylla/security/sbom.html">Software Bill Of Materials (SBOM)</a></li>
+</ul>
+</li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../operating-scylla/admin-tools/index.html">Admin Tools</a><input class="toctree-checkbox" id="toctree-checkbox-8" name="toctree-checkbox-8" type="checkbox"/><label for="toctree-checkbox-8"><i class="icon-chevron-right"></i></label><div class="break"></div><ul>
+<li class="toctree-l3"><a class="reference internal" href="../operating-scylla/nodetool.html">Nodetool Reference</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../cql/cqlsh.html">CQLSh</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../operating-scylla/rest.html">Admin REST API</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../using-scylla/tracing.html">Tracing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../operating-scylla/admin-tools/scylla-sstable.html">ScyllaDB SStable</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../operating-scylla/admin-tools/scylla-sstable-script-api.html">ScyllaDB SStable Script API</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../operating-scylla/admin-tools/scylla-types.html">ScyllaDB Types</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../operating-scylla/admin-tools/sstableloader.html">SSTableLoader</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../operating-scylla/admin-tools/cassandra-stress.html">cassandra-stress</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../getting-started/logging.html">ScyllaDB Logs</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../operating-scylla/admin-tools/perftune.html">Seastar Perftune</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../operating-scylla/admin-tools/virtual-tables.html">Virtual Tables</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../operating-scylla/admin-tools/select-from-mutation-fragments.html">Reading mutation fragments</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../operating-scylla/admin-tools/maintenance-socket.html">Maintenance socket</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../operating-scylla/admin-tools/maintenance-mode.html">Maintenance mode</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../operating-scylla/admin-tools/task-manager.html">Task manager</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../operating-scylla/admin-tools/compression-advisor.html">Compression Advisor</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference external" href="https://monitoring.docs.scylladb.com/">ScyllaDB Monitoring Stack</a></li>
+<li class="toctree-l2"><a class="reference external" href="https://operator.docs.scylladb.com/">ScyllaDB Operator</a></li>
+<li class="toctree-l2"><a class="reference external" href="https://manager.docs.scylladb.com/">ScyllaDB Manager</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../upgrade/index.html">Upgrade Procedures</a><input class="toctree-checkbox" id="toctree-checkbox-9" name="toctree-checkbox-9" type="checkbox"/><label for="toctree-checkbox-9"><i class="icon-chevron-right"></i></label><div class="break"></div><ul>
+<li class="toctree-l3"><a class="reference internal" href="../upgrade/upgrade-guides/index.html">Upgrade Guides</a></li>
+</ul>
+</li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../operating-scylla/system-configuration/index.html">System Configuration</a><input class="toctree-checkbox" id="toctree-checkbox-10" name="toctree-checkbox-10" type="checkbox"/><label for="toctree-checkbox-10"><i class="icon-chevron-right"></i></label><div class="break"></div><ul>
+<li class="toctree-l3"><a class="reference internal" href="../getting-started/system-configuration.html">System Configuration Guide</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../operating-scylla/admin.html">scylla.yaml</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../operating-scylla/system-configuration/snitch.html">ScyllaDB Snitches</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/configuration-parameters.html">Configuration Parameters</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../operating-scylla/benchmarking-scylla.html">Benchmarking ScyllaDB</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../operating-scylla/diagnostics.html">ScyllaDB Diagnostic Tools</a></li>
+</ul>
+</li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../using-scylla/index.html">ScyllaDB for Developers</a><input class="toctree-checkbox" id="toctree-checkbox-11" name="toctree-checkbox-11" type="checkbox"/><label for="toctree-checkbox-11"><i class="icon-chevron-right"></i></label><div class="break"></div><ul>
+<li class="toctree-l2"><a class="reference external" href="https://docs.scylladb.com/stable/get-started/develop-with-scylladb/index.html">Develop with ScyllaDB</a></li>
+<li class="toctree-l2"><a class="reference external" href="https://docs.scylladb.com/stable/get-started/develop-with-scylladb/tutorials-example-projects.html">Tutorials and Example Projects</a></li>
+<li class="toctree-l2"><a class="reference external" href="https://docs.scylladb.com/stable/get-started/learn-resources/index.html">Learn to Use ScyllaDB</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../using-scylla/alternator/index.html">ScyllaDB Alternator</a></li>
+<li class="toctree-l2"><a class="reference external" href="https://docs.scylladb.com/stable/drivers/index.html">ScyllaDB Drivers</a></li>
+</ul>
+</li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../cql/index.html">CQL Reference</a><input class="toctree-checkbox" id="toctree-checkbox-12" name="toctree-checkbox-12" type="checkbox"/><label for="toctree-checkbox-12"><i class="icon-chevron-right"></i></label><div class="break"></div><ul>
+<li class="toctree-l2"><a class="reference internal" href="../cql/cqlsh.html">CQLSh: the CQL shell</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../cql/appendices.html">Reserved CQL Keywords and Types (Appendices)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../cql/compaction.html">Compaction</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../cql/consistency.html">Consistency Levels</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../cql/consistency-calculator.html">Consistency Level Calculator</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../cql/ddl.html">Data Definition</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../cql/dml.html">Data Manipulation</a><input class="toctree-checkbox" id="toctree-checkbox-13" name="toctree-checkbox-13" type="checkbox"/><label for="toctree-checkbox-13"><i class="icon-chevron-right"></i></label><div class="break"></div><ul>
+<li class="toctree-l3"><a class="reference internal" href="../cql/dml/select.html">SELECT</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../cql/dml/select.html#selecting-an-excerpt">Selecting an excerpt</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../cql/dml/insert.html">INSERT</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../cql/dml/update.html">UPDATE</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../cql/dml/delete.html">DELETE</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../cql/dml/batch.html">BATCH</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../cql/types.html">Data Types</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../cql/definitions.html">Definitions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../cql/secondary-indexes.html">Global Secondary Indexes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../cql/time-to-live.html">Expiring Data with Time to Live (TTL)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../cql/functions.html">Functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../cql/guardrails.html">CQL Guardrails</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../cql/wasm.html">Wasm support for user-defined functions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../cql/json.html">JSON Support</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../cql/mv.html">Materialized Views</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../cql/describe-schema.html">DESCRIBE SCHEMA</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../cql/cluster-config.html">Configuring a Cluster with CQL</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../cql/service-levels.html">Service Levels</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../cql/cql-extensions.html">ScyllaDB CQL Extensions</a></li>
+</ul>
+</li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../alternator/alternator.html">Alternator: DynamoDB API in ScyllaDB</a><input class="toctree-checkbox" id="toctree-checkbox-14" name="toctree-checkbox-14" type="checkbox"/><label for="toctree-checkbox-14"><i class="icon-chevron-right"></i></label><div class="break"></div><ul>
+<li class="toctree-l2"><a class="reference internal" href="../alternator/getting-started.html">Getting Started With ScyllaDB Alternator</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../alternator/compatibility.html">ScyllaDB Alternator for DynamoDB users</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../alternator/new-apis.html">Alternator-specific APIs</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../alternator/network.html">Reducing network costs in Alternator</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../alternator/vector-search.html">Alternator Vector Search</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../alternator/sdks.html">Alternator client libraries</a></li>
+</ul>
+</li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../features/index.html">Features</a><input class="toctree-checkbox" id="toctree-checkbox-15" name="toctree-checkbox-15" type="checkbox"/><label for="toctree-checkbox-15"><i class="icon-chevron-right"></i></label><div class="break"></div><ul>
+<li class="toctree-l2"><a class="reference internal" href="../features/lwt.html">Lightweight Transactions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../features/secondary-indexes.html">Global Secondary Indexes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../features/local-secondary-indexes.html">Local Secondary Indexes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../features/materialized-views.html">Materialized Views</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../features/counters.html">Counters</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../features/cdc/index.html">Change Data Capture</a><input class="toctree-checkbox" id="toctree-checkbox-16" name="toctree-checkbox-16" type="checkbox"/><label for="toctree-checkbox-16"><i class="icon-chevron-right"></i></label><div class="break"></div><ul>
+<li class="toctree-l3"><a class="reference internal" href="../features/cdc/cdc-intro.html">CDC Overview</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../features/cdc/cdc-log-table.html">The CDC Log Table</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../features/cdc/cdc-basic-operations.html">Basic operations in CDC</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../features/cdc/cdc-streams.html">CDC Streams</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../features/cdc/cdc-stream-changes.html">CDC Stream Changes</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../features/cdc/cdc-querying-streams.html">Querying CDC Streams</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../features/cdc/cdc-advanced-types.html">Advanced column types</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../features/cdc/cdc-preimages.html">Preimages and postimages</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../features/cdc/cdc-consistency.html">Data Consistency in CDC</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../features/workload-attributes.html">Workload Attributes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../features/workload-prioritization.html">Workload Prioritization</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../features/backup-and-restore.html">Backup and Restore</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../features/incremental-repair.html">Incremental Repair</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../features/automatic-repair.html">Automatic Repair</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../features/vector-search.html">Vector Search</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../features/fulltext-search.html">Full-Text Search</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../features/pattern-search.html">Pattern Search</a></li>
+</ul>
+</li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../architecture/index.html">ScyllaDB Architecture</a><input class="toctree-checkbox" id="toctree-checkbox-17" name="toctree-checkbox-17" type="checkbox"/><label for="toctree-checkbox-17"><i class="icon-chevron-right"></i></label><div class="break"></div><ul>
+<li class="toctree-l2"><a class="reference internal" href="../architecture/tablets.html">Data Distribution with Tablets</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../architecture/ringarchitecture/index.html">ScyllaDB Ring Architecture</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../architecture/architecture-fault-tolerance.html">ScyllaDB Fault Tolerance</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../architecture/console-CL-full-demo.html">Consistency Level Console Demo</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../architecture/anti-entropy/index.html">ScyllaDB Anti-Entropy</a><input class="toctree-checkbox" id="toctree-checkbox-18" name="toctree-checkbox-18" type="checkbox"/><label for="toctree-checkbox-18"><i class="icon-chevron-right"></i></label><div class="break"></div><ul>
+<li class="toctree-l3"><a class="reference internal" href="../architecture/anti-entropy/hinted-handoff.html">ScyllaDB Hinted Handoff</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../architecture/anti-entropy/read-repair.html">ScyllaDB Read Repair</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../operating-scylla/procedures/maintenance/repair.html">ScyllaDB Repair</a></li>
+</ul>
+</li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../architecture/sstable/index.html">SSTable</a><input class="toctree-checkbox" id="toctree-checkbox-19" name="toctree-checkbox-19" type="checkbox"/><label for="toctree-checkbox-19"><i class="icon-chevron-right"></i></label><div class="break"></div><ul>
+<li class="toctree-l3"><a class="reference internal" href="../architecture/sstable/sstable2/index.html">ScyllaDB SSTable - 2.x</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../architecture/sstable/sstable3/index.html">ScyllaDB SSTable - 3.x</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../architecture/compaction/compaction-strategies.html">Compaction Strategies</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../architecture/raft.html">Raft Consensus Algorithm in ScyllaDB</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../architecture/zero-token-nodes.html">Zero-token Nodes</a></li>
+</ul>
+</li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../troubleshooting/index.html">Troubleshooting ScyllaDB</a><input class="toctree-checkbox" id="toctree-checkbox-20" name="toctree-checkbox-20" type="checkbox"/><label for="toctree-checkbox-20"><i class="icon-chevron-right"></i></label><div class="break"></div><ul>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../troubleshooting/support/index.html">Errors and Support</a><input class="toctree-checkbox" id="toctree-checkbox-21" name="toctree-checkbox-21" type="checkbox"/><label for="toctree-checkbox-21"><i class="icon-chevron-right"></i></label><div class="break"></div><ul>
+<li class="toctree-l3"><a class="reference internal" href="../troubleshooting/report-scylla-problem.html">Report a ScyllaDB problem</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../troubleshooting/error-messages/index.html">Error Messages</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../troubleshooting/log-level.html">Change Log Level</a></li>
+</ul>
+</li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../troubleshooting/startup/index.html">ScyllaDB Startup</a><input class="toctree-checkbox" id="toctree-checkbox-22" name="toctree-checkbox-22" type="checkbox"/><label for="toctree-checkbox-22"><i class="icon-chevron-right"></i></label><div class="break"></div><ul>
+<li class="toctree-l3"><a class="reference internal" href="../troubleshooting/change-ownership.html">Ownership Problems</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../troubleshooting/scylla-wont-start.html">ScyllaDB will not Start</a></li>
+</ul>
+</li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../troubleshooting/cluster/index.html">Cluster and Node</a><input class="toctree-checkbox" id="toctree-checkbox-23" name="toctree-checkbox-23" type="checkbox"/><label for="toctree-checkbox-23"><i class="icon-chevron-right"></i></label><div class="break"></div><ul>
+<li class="toctree-l3"><a class="reference internal" href="../troubleshooting/handling-node-failures.html">Handling Node Failures</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../troubleshooting/failed-add-remove-replace.html">Failure to Add, Remove, or Replace a Node</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../troubleshooting/failed-decommission.html">Failed Decommission Problem</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../troubleshooting/timeouts.html">Cluster Timeouts</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../troubleshooting/node-joined-without-any-data.html">Node Joined With No Data</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../troubleshooting/nodetool-nullpointerexception.html">NullPointerException</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../troubleshooting/failed-schema-sync.html">Failed Schema Sync</a></li>
+</ul>
+</li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../troubleshooting/modeling/index.html">Data Modeling</a><input class="toctree-checkbox" id="toctree-checkbox-24" name="toctree-checkbox-24" type="checkbox"/><label for="toctree-checkbox-24"><i class="icon-chevron-right"></i></label><div class="break"></div><ul>
+<li class="toctree-l3"><a class="reference internal" href="../troubleshooting/large-partition-table.html">ScyllaDB Large Partitions Table</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../troubleshooting/large-rows-large-cells-tables.html">ScyllaDB Large Rows and Cells Table</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../troubleshooting/debugging-large-partition.html">Large Partitions Hunting</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../troubleshooting/failed-update-schema.html">Failure to Update the Schema</a></li>
+</ul>
+</li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../troubleshooting/storage/index.html">Data Storage and SSTables</a><input class="toctree-checkbox" id="toctree-checkbox-25" name="toctree-checkbox-25" type="checkbox"/><label for="toctree-checkbox-25"><i class="icon-chevron-right"></i></label><div class="break"></div><ul>
+<li class="toctree-l3"><a class="reference internal" href="../troubleshooting/space-up.html">Space Utilization Increasing</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../troubleshooting/drop-table-space-up.html">Disk Space is not Reclaimed</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../troubleshooting/sstable-corruption.html">SSTable Corruption Problem</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../troubleshooting/pointless-compactions.html">Pointless Compactions</a></li>
+<li class="toctree-l3"><a class="reference external" href="https://monitoring.docs.scylladb.com/stable/use-monitoring/advisor/heavyCompaction.html">Limiting Compaction</a></li>
+</ul>
+</li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../troubleshooting/CQL/index.html">CQL</a><input class="toctree-checkbox" id="toctree-checkbox-26" name="toctree-checkbox-26" type="checkbox"/><label for="toctree-checkbox-26"><i class="icon-chevron-right"></i></label><div class="break"></div><ul>
+<li class="toctree-l3"><a class="reference internal" href="../troubleshooting/time-zone.html">Time Range Query Fails</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../troubleshooting/copy-from-failed.html">COPY FROM Fails</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../troubleshooting/clients-table.html">CQL Connection Table</a></li>
+</ul>
+</li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../troubleshooting/monitor/index.html">ScyllaDB Monitor and Manager</a><input class="toctree-checkbox" id="toctree-checkbox-27" name="toctree-checkbox-27" type="checkbox"/><label for="toctree-checkbox-27"><i class="icon-chevron-right"></i></label><div class="break"></div><ul>
+<li class="toctree-l3"><a class="reference internal" href="../troubleshooting/manager-monitoring-integration.html">Manager and Monitoring integration</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../troubleshooting/reverse-dns-sshd.html">Manager lists healthy nodes as down</a></li>
+</ul>
+</li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../troubleshooting/install-remove/index.html">Installation and Removal</a><input class="toctree-checkbox" id="toctree-checkbox-28" name="toctree-checkbox-28" type="checkbox"/><label for="toctree-checkbox-28"><i class="icon-chevron-right"></i></label><div class="break"></div><ul>
+<li class="toctree-l3"><a class="reference internal" href="../troubleshooting/autoremove-ubuntu.html">Removing ScyllaDB on Ubuntu breaks system packages</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1 current has-children"><a class="reference internal" href="index.html">Knowledge Base</a><input checked="" class="toctree-checkbox" id="toctree-checkbox-29" name="toctree-checkbox-29" type="checkbox"/><label for="toctree-checkbox-29"><i class="icon-chevron-right"></i></label><div class="break"></div><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="compaction.html">Compaction</a></li>
+<li class="toctree-l2"><a class="reference internal" href="consistency.html">Consistency in ScyllaDB</a></li>
+<li class="toctree-l2"><a class="reference internal" href="count-all-rows.html">Counting all rows in a table is slow</a></li>
+<li class="toctree-l2"><a class="reference internal" href="cqlsh-more.html">CQL Query Does Not Display Entire Result Set</a></li>
+<li class="toctree-l2"><a class="reference internal" href="custom-user.html">Run ScyllaDB and supporting services as a custom user:group</a></li>
+<li class="toctree-l2"><a class="reference internal" href="customizing-cpuset.html">Customizing CPUSET</a></li>
+<li class="toctree-l2"><a class="reference internal" href="decode-stack-trace.html">Decoding Stack Traces</a></li>
+<li class="toctree-l2"><a class="reference internal" href="disk-utilization.html">Snapshots and Disk Utilization</a></li>
+<li class="toctree-l2"><a class="reference internal" href="flamegraph.html">Debug your database with Flame Graphs</a></li>
+<li class="toctree-l2"><a class="reference internal" href="garbage-collection-ics.html">Efficient Tombstone Garbage Collection in ICS</a></li>
+<li class="toctree-l2"><a class="reference internal" href="gc-grace-seconds.html">How to Change gc_grace_seconds for a Table</a></li>
+<li class="toctree-l2"><a class="reference internal" href="gossip.html">Gossip in ScyllaDB</a></li>
+<li class="toctree-l2"><a class="reference internal" href="lwt-differences.html">How does ScyllaDB LWT Differ from Apache Cassandra ?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="map-cpu.html">Map CPUs to ScyllaDB Shards</a></li>
+<li class="toctree-l2"><a class="reference internal" href="memory-usage.html">ScyllaDB Memory Usage</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ntp.html">NTP Configuration for ScyllaDB</a></li>
+<li class="toctree-l2 current current-page"><a class="current reference internal" href="#">Set Up an NVMe/TCP Block Device for ScyllaDB</a></li>
+<li class="toctree-l2"><a class="reference internal" href="quiz-administrators.html">ScyllaDB consistency quiz for administrators</a></li>
+<li class="toctree-l2"><a class="reference internal" href="raid-device.html">Recreate RAID devices</a></li>
+<li class="toctree-l2"><a class="reference internal" href="rf-increase.html">How to Safely Increase the Replication Factor</a></li>
+<li class="toctree-l2"><a class="reference internal" href="scylla-limits-systemd.html">Increase ScyllaDB resource limits over systemd</a></li>
+<li class="toctree-l2"><a class="reference internal" href="seed-nodes.html">ScyllaDB Seed Nodes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="set-up-swap.html">How to Set up a Swap Space</a></li>
+<li class="toctree-l2"><a class="reference internal" href="snapshots.html">ScyllaDB Snapshots</a></li>
+<li class="toctree-l2"><a class="reference internal" href="static-columns.html">ScyllaDB payload sent duplicated static columns</a></li>
+<li class="toctree-l2"><a class="reference internal" href="stop-local-repair.html">Stopping a local repair</a></li>
+<li class="toctree-l2"><a class="reference internal" href="tombstones-flush.html">How to flush old tombstones from a table</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ttl-facts.html">Time to Live (TTL) and Compaction</a></li>
+<li class="toctree-l2"><a class="reference internal" href="unresponsive-nodes.html">ScyllaDB Nodes are Unresponsive</a></li>
+<li class="toctree-l2"><a class="reference internal" href="update-pk.html">Update a Primary Key</a></li>
+<li class="toctree-l2"><a class="reference internal" href="use-perf.html">Using the perf utility with ScyllaDB</a></li>
+<li class="toctree-l2"><a class="reference internal" href="yaml-address.html">Configure ScyllaDB Networking with Multiple NIC/IP Combinations</a></li>
+</ul>
+</li>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../reference/index.html">Reference</a><input class="toctree-checkbox" id="toctree-checkbox-30" name="toctree-checkbox-30" type="checkbox"/><label for="toctree-checkbox-30"><i class="icon-chevron-right"></i></label><div class="break"></div><ul>
+<li class="toctree-l2"><a class="reference internal" href="../reference/aws-images.html">AWS Images</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/azure-images.html">Azure Images</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/gcp-images.html">GCP Images</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/oci-images.html">OCI Images</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/configuration-parameters.html">Configuration Parameters</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/glossary.html">Glossary</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/limits.html">Limits</a></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../reference/api/index.html">API Reference</a><input class="toctree-checkbox" id="toctree-checkbox-31" name="toctree-checkbox-31" type="checkbox"/><label for="toctree-checkbox-31"><i class="icon-chevron-right"></i></label><div class="break"></div><ul>
+<li class="toctree-l3"><a class="reference internal" href="../reference/api/authorization-cache.html">Authorization Cache</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/api/cache-service.html">Cache Service</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/api/client-routes.html">Client Routes</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/api/column-family.html">Column Family</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/api/commit-log.html">Commit Log</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/api/compaction-manager.html">Compaction Manager</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/api/endpoint-snitch-info.html">Endpoint Snitch Info</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/api/error-injection.html">Error Injection</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/api/failure-detector.html">Failure Detector</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/api/gossiper.html">Gossiper</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/api/hinted-handoff.html">Hinted Handoff</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/api/lsa.html">LSA</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/api/messaging-service.html">Messaging Service</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/api/raft.html">Raft</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/api/storage-proxy.html">Storage Proxy</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/api/storage-service.html">Storage Service</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/api/stream-manager.html">Stream Manager</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/api/system.html">System</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/api/task-manager-test.html">Task Manager Test</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/api/task-manager.html">Task Manager</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../reference/api/tasks.html">Tasks</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../reference/metrics.html">Metrics</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../faq.html">ScyllaDB FAQ</a></li>
+<li class="toctree-l1"><a class="reference external" href="https://enterprise.docs.scylladb.com/branch-2024.2/">2024.2 and earlier documentation</a></li>
+</ul>
+
+        </div>
+    </div>
+</div>
+                    
+                
+            </div>
+
+        </section>
+
+        <footer class="footer">
+    <div class="footer-group">
+        <div class="footer-top">
+            <a class="footer-logo" href="https://www.scylladb.com"></a>
+            <div class="footer-links">
+                <a class="footer-links__link" href="https://docs.scylladb.com/" target="_blank">Docs</a>
+                <a class="footer-links__link" href="https://docs.scylladb.com/stable/get-started/develop-with-scylladb/tutorials-example-projects.html" target="_blank">Tutorials</a>
+                <a class="footer-links__link" href="https://university.scylladb.com/" target="_blank">University</a>
+                <a class="footer-links__link" href="https://www.scylladb.com/company/contact-us/"
+                   target="_blank">Contact Us</a>
+                <a class="footer-links__link" href="https://www.scylladb.com/company/" target="_blank">About Us</a>
+            </div>
+            <div class="footer-actions">
+                <a class="footer-actions__link" href="http://slack.scylladb.com/" target="_blank">
+                    <span data-tooltip tabindex="1" title="User Slack channel" data-position="bottom">
+                        <i class="icon-slack"></i>
+                    </span>
+                </a>
+                <a class="footer-actions__link" href="https://forum.scylladb.com/" target="_blank">
+                    <span data-tooltip tabindex="1" title="Community forum" data-position="bottom">
+                        <i class="icon-docs-community"></i>
+                    </span>
+                </a>
+            </div>
+        </div>
+
+        
+            <div class="footer-copyright">
+                
+                    
+                        &#169; 2026, ScyllaDB. All rights reserved.
+                    
+                    | <a class="footer-copyright__link" href="https://www.scylladb.com/tos/" target="_blank">Terms of Service</a>
+                    | <a class="footer-copyright__link" href="https://www.scylladb.com/privacy/" target="_blank">Privacy Policy</a>
+                    | ScyllaDB, and ScyllaDB Cloud, are registered trademarks of ScyllaDB, Inc.
+                
+            </div>
+        
+
+
+        <div class="footer-bottom">
+            
+                <div class="footer-bottom__last-updated">
+                    
+                        Last updated on 19 Nov 2026.
+                    
+                </div>
+            
+            <div class="footer-bottom__version">
+                Powered by
+                <a class="footer-bottom__link" href="http://sphinx-doc.org/">Sphinx 9.1.1</a> &amp;
+                <a class="footer-bottom__link" href="https://sphinx-theme.scylladb.com/">ScyllaDB Theme 1.10.0</a>
+            </div>
+        </div>
+    </div>
+</footer>
+
+        <noscript>
+            <iframe src="https://www.googletagmanager.com/ns.html?id=GTM-T8P2JP" height="0" width="0"
+                    style="display: none; visibility: hidden"></iframe>
+        </noscript>
+    </body>
+
+</html>
