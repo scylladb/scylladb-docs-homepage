@@ -36,6 +36,10 @@ update:
 audit:
 	$(UV) audit --locked
 
+.PHONY: audit
+audit:
+	$(UV) audit --locked
+
 # Clean commands
 .PHONY: pristine
 pristine: clean
