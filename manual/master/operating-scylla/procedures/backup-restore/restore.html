@@ -406,7 +406,7 @@ Use <a class="reference internal" href="backup.html"><span class="doc">snapshots
 <h2>Choosing a restore method<a class="headerlink" href="#choosing-a-restore-method" title="Link to this heading">¶</a></h2>
 <p>ScyllaDB supports several restore methods. Choose the one that matches where your backup files are and whether the cluster topology changed since the backup was taken:</p>
 <ul class="simple">
-<li><p><a class="reference internal" href="#restore-cluster-backup"><span class="std std-ref">Restore a cluster backup</span></a> - restore a backup made with <a class="reference internal" href="../../nodetool-commands/cluster/backup.html"><span class="doc">nodetool cluster backup</span></a> into a tablet-based table. Each replica downloads the SSTables of its own tablets straight from object storage, with no streaming between nodes. SSTables that the backup stored as a single copy are re-replicated to all replicas, but a full repair is still required after the restore. Runs on a running cluster.</p></li>
+<li><p><a class="reference internal" href="#restore-cluster-backup"><span class="std std-ref">Restore a cluster backup</span></a> - restore a backup made with <a class="reference internal" href="../../nodetool-commands/cluster/backup.html"><span class="doc">nodetool cluster backup</span></a> into a tablet-based table. Each replica downloads the SSTables of its own tablets straight from object storage, with no streaming between nodes, and each tablet is then repaired unless the restore disables it. SSTables that the backup stored as a single copy are re-replicated to all replicas. Runs on a running cluster.</p></li>
 <li><p><a class="reference internal" href="#restore-object-storage"><span class="std std-ref">Restore from object storage</span></a> - restore SSTables backed up to S3-compatible object storage with <a class="reference internal" href="../../nodetool-commands/backup.html"><span class="doc">nodetool backup</span></a>. Runs on a running cluster and works regardless of cluster topology changes since the backup.</p></li>
 <li><p><a class="reference internal" href="#restore-load-and-stream"><span class="std std-ref">Restore with load and stream</span></a> - upload backed-up SSTable files to a running cluster; the data is streamed to the nodes owning it. Works regardless of cluster topology changes since the backup.</p></li>
 <li><p><a class="reference internal" href="#restore-procedure"><span class="std std-ref">Restore to an identical cluster</span></a> - copy snapshot files back in place and restart the nodes. Requires a cluster with the same number of nodes and the same token distribution as at the time of the backup, and each node must be restored from the backup of the <strong>same node</strong>. Suitable for vnode-based keyspaces only.</p></li>
@@ -444,8 +444,10 @@ Use <a class="reference internal" href="backup.html"><span class="doc">snapshots
 <span id="restore-cluster-backup"></span><h2>Restore a cluster backup<a class="headerlink" href="#restore-a-cluster-backup" title="Link to this heading">¶</a></h2>
 <p>Use this method to restore a backup made with <a class="reference internal" href="../../nodetool-commands/cluster/backup.html"><span class="doc">nodetool cluster backup</span></a> into a tablet-based table.
 The restore runs as a topology operation: the replicas of each tablet download the SSTables that belong to the tablet
-directly from object storage and attach them, so no data is streamed between nodes. SSTables of repaired data, which the backup
-stored as a single copy, are re-replicated to all replicas. A full repair is still required after the restore.</p>
+directly from object storage and attach them, so the download streams no data between nodes; the repair that follows it,
+unless disabled, compares the replicas and exchanges data between them. SSTables of repaired data, which the backup
+stored as a single copy, are re-replicated to all replicas. After the restore, nothing in the table counts as repaired for
+incremental repair, so the next incremental repair compares all of its data.</p>
 <p>The object storage endpoint must be configured on the nodes, as described in <a class="reference internal" href="../../admin.html#object-storage-configuration"><span class="std std-ref">Configuring Object Storage</span></a>.</p>
 <p>The backup holds the SSTables and their manifests only. It does not include the schema, so the keyspace and table
 must exist before the restore starts: recreate them from the schema backup taken with <code class="docutils literal notranslate"><span class="pre">DESC</span> <span class="pre">SCHEMA</span> <span class="pre">WITH</span> <span class="pre">INTERNALS</span> <span class="pre">AND</span> <span class="pre">PASSWORDS</span></code>,
@@ -458,6 +460,13 @@ each giving the <code class="docutils literal notranslate"><span class="pre">dat
 the backup in the location by the snapshot name.</p>
 <p>If the backup was taken from a keyspace or a table with a different name than the destination, also pass
 <code class="docutils literal notranslate"><span class="pre">source_keyspace</span></code> with the original keyspace name, <code class="docutils literal notranslate"><span class="pre">source_table</span></code> with the original table name, or both.</p>
+<p>The optional <code class="docutils literal notranslate"><span class="pre">repair</span></code> query parameter says whether to repair each tablet once it is restored: <code class="docutils literal notranslate"><span class="pre">full</span></code>, the default,
+runs a full repair of the tablet, and <code class="docutils literal notranslate"><span class="pre">disabled</span></code> leaves it unrepaired; with <code class="docutils literal notranslate"><span class="pre">disabled</span></code>, run a full repair of the
+table after the restore. The repair needs every node to support the <code class="docutils literal notranslate"><span class="pre">TABLET_RESTORE_REPAIR</span></code> cluster feature. Until
+then the restore does not repair, and its task fails once the data is restored. A tablet whose repair fails, for
+example because one of its replicas is down, stays restored, and the restore task fails with an error naming it. In
+both cases the data is in place: repair the table, or run the restore again, which skips the SSTables it already
+downloaded and repairs the tablets.</p>
 <p><strong>Procedure</strong></p>
 <ol class="arabic">
 <li><p>Complete the <a class="reference internal" href="#restore-prerequisites"><span class="std std-ref">prerequisites</span></a>. The destination table must use tablets; restoring into a vnode-based table fails.</p></li>
@@ -474,8 +483,9 @@ the backup in the location by the snapshot name.</p>
 </li>
 <li><p>Monitor the restore with the <a class="reference internal" href="../../nodetool-commands/tasks/index.html"><span class="doc">nodetool tasks</span></a> commands, for example
 <code class="docutils literal notranslate"><span class="pre">nodetool</span> <span class="pre">tasks</span> <span class="pre">wait</span> <span class="pre">&lt;task</span> <span class="pre">ID&gt;</span></code> to wait for it to finish, or <code class="docutils literal notranslate"><span class="pre">nodetool</span> <span class="pre">tasks</span> <span class="pre">status</span> <span class="pre">&lt;task</span> <span class="pre">ID&gt;</span></code> to see its progress.</p></li>
-<li><p>After the restore completes, run a full repair of the restored table with <a class="reference internal" href="../../nodetool-commands/cluster/repair.html"><span class="doc">nodetool cluster repair</span></a>
-on any single node, for example <code class="docutils literal notranslate"><span class="pre">nodetool</span> <span class="pre">cluster</span> <span class="pre">repair</span> <span class="pre">mykeyspace</span> <span class="pre">team_roster</span></code>.</p></li>
+<li><p>If you restored with <code class="docutils literal notranslate"><span class="pre">repair=disabled</span></code>, run a full repair of the restored table after the restore completes, with
+<a class="reference internal" href="../../nodetool-commands/cluster/repair.html"><span class="doc">nodetool cluster repair</span></a> on any single node, for example
+<code class="docutils literal notranslate"><span class="pre">nodetool</span> <span class="pre">cluster</span> <span class="pre">repair</span> <span class="pre">mykeyspace</span> <span class="pre">team_roster</span></code>.</p></li>
 </ol>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
@@ -1295,7 +1305,7 @@ drwx------<span class="w"> </span><span class="m">2</span><span class="w"> </spa
             
                 <div class="footer-bottom__last-updated">
                     
-                        Last updated on 23 Nov 2026.
+                        Last updated on 15 Nov 2026.
                     
                 </div>
             

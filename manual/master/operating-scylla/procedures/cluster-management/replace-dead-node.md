@@ -64,8 +64,8 @@ Login to one of the nodes in the cluster with the UN status. Collect the followi
 2. In the `scylla.yaml` file edit the parameters listed below. The file can be found under `/etc/scylla/`.
    > - **cluster_name** - Set the selected cluster_name
    > - **listen_address** - IP address that ScyllaDB uses to connect to other ScyllaDB nodes in the cluster
-   > - **seeds** - Set the seed nodes
-   > - **endpoint_snitch** - Set the selected snitch
+   > - **seeds** - Set the seed nodes. See [ScyllaDB Seed Nodes](https://docs.scylladb.com/manual/master/kb/seed-nodes.md).
+   > - **endpoint_snitch** - Set the selected snitch. See [ScyllaDB Snitches](https://docs.scylladb.com/manual/master/operating-scylla/system-configuration/snitch.md).
    > - **rpc_address** - Address for CQL client connection
 3. Add the `replace_node_first_boot` parameter to the `scylla.yaml` config file on the new node. This line can be added to any place in the config file. After a successful node replacement, there is no need to remove it from the `scylla.yaml` file. (Note: The obsolete parameters “replace_address” and “replace_address_first_boot” are not supported and should not be used). The value of the `replace_node_first_boot` parameter should be the Host ID of the node to be replaced.
 

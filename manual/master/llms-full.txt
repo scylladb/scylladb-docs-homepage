@@ -203,7 +203,7 @@ The tutorials will show you how to use ScyllaDB as a data source for an applicat
 # Upgrade ScyllaDB
 
 * [Upgrade Guides](https://docs.scylladb.com/manual/master/upgrade/upgrade-guides/index.md)
-  * [ScyllaDB 2026.x to ScyllaDB 2026.4](https://docs.scylladb.com/manual/master/upgrade/upgrade-guides/upgrade-guide-from-2026.x-to-2026.4/index.md)
+  * [ScyllaDB 2026.x to ScyllaDB 2027.1](https://docs.scylladb.com/manual/master/upgrade/upgrade-guides/upgrade-guide-from-2026.x-to-2027.1/index.md)
   * [ScyllaDB 2026.x Patch Upgrades](https://docs.scylladb.com/manual/master/upgrade/upgrade-guides/upgrade-guide-from-2026.x.y-to-2026.x.z.md)
   * [ScyllaDB Image](https://docs.scylladb.com/manual/master/upgrade/upgrade-guides/ami-upgrade.md)
 
@@ -570,7 +570,7 @@ See the [ScyllaDB Cloud documentation](https://cloud.docs.scylladb.com/stable/).
 
 # Upgrade ScyllaDB
 
-* [ScyllaDB 2026.x to ScyllaDB 2026.4](https://docs.scylladb.com/manual/master/upgrade/upgrade-guides/upgrade-guide-from-2026.x-to-2026.4/index.md)
+* [ScyllaDB 2026.x to ScyllaDB 2027.1](https://docs.scylladb.com/manual/master/upgrade/upgrade-guides/upgrade-guide-from-2026.x-to-2027.1/index.md)
 * [ScyllaDB 2026.x Patch Upgrades](https://docs.scylladb.com/manual/master/upgrade/upgrade-guides/upgrade-guide-from-2026.x.y-to-2026.x.z.md)
   * [Upgrade Procedure](https://docs.scylladb.com/manual/master/upgrade/upgrade-guides/upgrade-guide-from-2026.x.y-to-2026.x.z.md#upgrade-procedure)
   * [Upgrade Steps](https://docs.scylladb.com/manual/master/upgrade/upgrade-guides/upgrade-guide-from-2026.x.y-to-2026.x.z.md#upgrade-steps)
@@ -592,10 +592,10 @@ See the [ScyllaDB Cloud documentation](https://cloud.docs.scylladb.com/stable/).
 
 # index.md
 
-# Upgrade - ScyllaDB 2026.x to ScyllaDB 2026.4
+# Upgrade - ScyllaDB 2026.x to ScyllaDB 2027.1
 
-* [Upgrade from ScyllaDB 2026.x to ScyllaDB 2026.4](https://docs.scylladb.com/manual/master/upgrade/upgrade-guides/upgrade-guide-from-2026.x-to-2026.4/upgrade-guide-from-2026.x-to-2026.4.md)
-* [Metrics Update Between 2026.x and 2026.4](https://docs.scylladb.com/manual/master/upgrade/upgrade-guides/upgrade-guide-from-2026.x-to-2026.4/metric-update-2026.x-to-2026.4.md)
+* [Upgrade from ScyllaDB 2026.x to ScyllaDB 2027.1](https://docs.scylladb.com/manual/master/upgrade/upgrade-guides/upgrade-guide-from-2026.x-to-2027.1/upgrade-guide-from-2026.x-to-2027.1.md)
+* [Metrics Update Between 2026.x and 2027.1](https://docs.scylladb.com/manual/master/upgrade/upgrade-guides/upgrade-guide-from-2026.x-to-2027.1/metric-update-2026.x-to-2027.1.md)
 
 
 # index.md
@@ -745,6 +745,7 @@ which makes them observable and controllable. Task manager operates per node.
 * [cleanup](https://docs.scylladb.com/manual/master/operating-scylla/nodetool-commands/cluster/cleanup.md)  - Clean up all non tablet (vnode-based) keyspaces in a cluster
 * [snapshot](https://docs.scylladb.com/manual/master/operating-scylla/nodetool-commands/cluster/snapshot.md)  - Take a cluster-wide snapshot of one or more keyspaces or tables.
 * [backup](https://docs.scylladb.com/manual/master/operating-scylla/nodetool-commands/cluster/backup.md)  - Back up a cluster-wide snapshot to object storage.
+* [clearsnapshot](https://docs.scylladb.com/manual/master/operating-scylla/nodetool-commands/cluster/clearsnapshot.md)  `-t <tag>` - Clear the cluster snapshot with the given tag
 
 
 # index.md
@@ -1759,7 +1760,7 @@ Make sure you have met the [System Requirements](https://docs.scylladb.com/manua
 
 ## Download and Install
 
-See the [getting started page](https://docs.scylladb.com/manual/master/getting-started/index.md) for info on installing ScyllaDB on your platform.
+See [Install ScyllaDB](https://docs.scylladb.com/manual/master/getting-started/install-scylla/index.md) for info on installing ScyllaDB on your platform.
 
 ### System Configuration
 
@@ -3206,6 +3207,8 @@ The default value and liveness of each option are listed in
 [audit_categories](https://docs.scylladb.com/manual/master/reference/configuration-parameters.md#confprop-audit-categories),
 [audit_tables](https://docs.scylladb.com/manual/master/reference/configuration-parameters.md#confprop-audit-tables) and
 [audit_keyspaces](https://docs.scylladb.com/manual/master/reference/configuration-parameters.md#confprop-audit-keyspaces).
+
+### Configuring keyspaces and tables
 
 To audit all the tables in a keyspace, set the `audit_keyspaces` with the keyspace you want to audit and leave `audit_tables` empty.
 
@@ -4704,6 +4707,18 @@ ScyllaDB nodetool cluster backup command supports the following options:
   Do not back up a snapshot again to a location it was already backed up to successfully.
   The snapshot is recorded as backed up to that location as a whole, not per table, so no further tables are uploaded,
   and the command fails. To back up other tables, or to back up the same tables again, take a new snapshot.
+
+  #### WARNING
+  A backup is identified in its location by the snapshot name alone.
+  Run a backup again under the same name only to retry a backup of the same snapshot.
+  Do not back up a different snapshot under a name that was already backed up to the same location,
+  for example after clearing the snapshot and taking a new one with the same name:
+  the new backup replaces the manifest of the earlier one, and the SSTables that only the earlier
+  backup referenced stay in the bucket, held by its references. Use a new snapshot name instead.
+
+  #### NOTE
+  A cluster snapshot taken with ScyllaDB 2026.4 or earlier cannot be backed up after the upgrade.
+  Take a new snapshot under a new name.
 
   For example:
   ```default
@@ -9673,6 +9688,31 @@ nodetool clearsnapshot -t <snapshot_name>
 [Nodetool Reference](https://docs.scylladb.com/manual/master/operating-scylla/nodetool.md)
 
 
+# clearsnapshot.md
+
+# Nodetool cluster clearsnapshot
+
+**cluster clearsnapshot** `-t <tag> [--nowait]` - Clears the cluster snapshot with the given tag: the snapshot directories of its local tables, the bucket references of its tables on object storage, and its entries in the snapshot catalog.
+
+Snapshots of tables on object storage exist as bucket references and snapshot catalog entries rather than per-node snapshot directories, so they are cleared with this command rather than with the per-node [clearsnapshot](https://docs.scylladb.com/manual/master/operating-scylla/nodetool-commands/clearsnapshot.md). Data still referenced by another snapshot or by a live table is kept. A table or keyspace that was dropped after the snapshot was taken is cleared like a live one. Local tables covered by the same snapshot have their snapshot directories removed on every node, so one command clears a snapshot spanning both storage kinds. The directories are removed by tag: a snapshot taken on those nodes with the per-node [snapshot](https://docs.scylladb.com/manual/master/operating-scylla/nodetool-commands/snapshot.md) under the same tag is removed as well.
+
+A backup of the snapshot taken with [cluster backup](https://docs.scylladb.com/manual/master/operating-scylla/nodetool-commands/cluster/backup.md) is kept, whether it was uploaded from local tables or made in place in the bucket of tables on object storage, and can still be restored. A snapshot that failed before completion leaves catalog entries and bucket references behind without a committed snapshot; this command clears them as well. The command is rejected while a snapshot of the tag is in progress, and while a backup of the tag started on the same node is in progress. It is also rejected during a rolling upgrade, until every node supports it.
+
+The snapshot directories are removed on every node of the cluster, so the command fails while a node is down, unless the node is [excluded](https://docs.scylladb.com/manual/master/operating-scylla/nodetool-commands/excludenode.md).
+
+The node that runs the command releases the bucket references itself. It must have the object storage endpoint of every keyspace of the snapshot configured, and be able to reach it. Run the command on a node of a datacenter the keyspace is replicated to.
+
+A cluster snapshot taken with ScyllaDB 2026.4 or earlier has only local tables, so it has no bucket references. For such a snapshot the command removes the snapshot directories and leaves the snapshot catalog entries to expire, 3 days after the snapshot was taken. Once they expired the command does not know the tag: remove the directories with the per-node [clearsnapshot](https://docs.scylladb.com/manual/master/operating-scylla/nodetool-commands/clearsnapshot.md).
+
+> For example:
+
+> ```default
+> nodetool cluster clearsnapshot -t <tag>
+> ```
+
+The command starts a task and waits for its completion. With `--nowait` it prints the task id and returns immediately; use the `task` subcommands to manage the task. A clear that fails midway can be run again with the same options, it picks up what is left.
+
+
 # client-node-encryption.md
 
 # Encryption: Data in Transit Client to Node
@@ -10274,7 +10314,7 @@ A new cluster can be created with its configuration already in place, so that no
 clients with a default that was meant to be replaced. Write the statements to a file:
 
 ```cql
--- initial.cql
+-- initial-cluster-config.cql
 ALTER CLUSTER WITH tablets_per_shard_goal = 200;
 ALTER CLUSTER WITH auto_repair_enabled = true;
 ```
@@ -10282,12 +10322,18 @@ ALTER CLUSTER WITH auto_repair_enabled = true;
 and name the file on every node, in `scylla.yaml` or on the command line:
 
 ```yaml
-initial_cluster_config_file: /etc/scylla/initial.cql
+initial_cluster_config_file: /etc/scylla/initial-cluster-config.cql
 ```
 
 ```console
-scylla --initial-cluster-config-file /etc/scylla/initial.cql
+scylla --initial-cluster-config-file /etc/scylla/initial-cluster-config.cql
 ```
+
+The `scylla.yaml` installed with ScyllaDB already names
+`/etc/scylla/initial-cluster-config.cql`, which is installed with it and holds the configuration
+ScyllaDB creates a new cluster with. Edit the file before creating the cluster to change its
+initial configuration. An upgrade keeps a `scylla.yaml` that was edited, so an existing cluster
+keeps its configuration.
 
 The file accepts `ALTER CLUSTER`, `ALTER DATACENTER` and `ALTER RACK` statements that set a
 value. `ALTER NODE`, `= NULL`, any other statement, and setting the same option twice at the
@@ -10325,16 +10371,22 @@ SELECT value FROM system.scylla_local WHERE key = 'initial_cluster_config';
 
 ## Available options
 
-| Option                                                 | Type    | Scopes                                  | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-|--------------------------------------------------------|---------|-----------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `auto_repair_enabled`                                  | boolean | `CLUSTER`, `KEYSPACE`, `TABLE`          | Enable [automatic repair](https://docs.scylladb.com/manual/master/features/automatic-repair.md) for tablet-based tables. Default:<br/>`false`. Until the deprecated `auto_repair_enabled_default` option is removed, a node<br/>that sets it in `scylla.yaml` uses that value when no scope sets this option.                                                                                                                                                                                                                                                             |
-| `auto_repair_threshold_in_seconds`                     | integer | `CLUSTER`, `KEYSPACE`, `TABLE`          | Time in seconds since the start of the last successful repair of a tablet after which it is<br/>eligible for automatic repair. A repair restricted to some hosts or datacenters does not count,<br/>and a tablet that was never repaired is eligible immediately. Must be `0` or greater;<br/>`0` disables time-based automatic repair. Default: `86400`. Until the deprecated<br/>`auto_repair_threshold_default_in_seconds` option is removed, a node that sets it in<br/>`scylla.yaml` uses that value when no scope sets this option.                                 |
-| `repair_hints_batchlog_flush_discard_unreplayed_hints` | boolean | `CLUSTER`                               | A repair of a table with `tombstone_gc` in `repair` mode waits for the hints written<br/>before it to be sent, and records no repair time if that times out. With this option on,<br/>such a timeout discards those hints, so that the next repair does not wait for them again.<br/>This drops every regular hint on the node, for all tables and destinations; a write<br/>acknowledged at consistency level `ANY` that only hints hold is lost. Hints for<br/>materialized views are never discarded. Default: `true`, in effect once every node knows<br/>the option. |
-| `tablet_repair_max_shards_percent`                     | integer | `CLUSTER`, `DATACENTER`, `RACK`, `NODE` | The maximum number of tablet repairs a node takes part in at the same time, as the repair<br/>master or a follower, as a percentage of the node’s shard count. The result is rounded down<br/>and at least one tablet repair per node is allowed. Applies to user-requested and automatic<br/>tablet repair. Accepts `1` to `100`. Default: `100`, no per-node limit: each shard can<br/>take part in one tablet repair.                                                                                                                                                  |
-| `auto_scrub_period_seconds`                            | integer | `CLUSTER`, `KEYSPACE`, `TABLE`          | Schedule every sstable written or validated more than this many seconds ago for scrub.<br/>Accepts `0` or `3600` to `4294967295`. Default: `0`. `0` disables automatic scrub<br/>at that scope even if a broader scope enabled it, whereas `NULL` removes the value and<br/>falls back to the broader scope. See<br/>[Automatic Scrub](https://docs.scylladb.com/manual/master/operating-scylla/procedures/maintenance/automatic-scrub.md).                                                                                                                               |
-| `repair_hints_batchlog_flush_timeout_in_seconds`       | integer | `CLUSTER`                               | A repair of a table with `tombstone_gc` in `repair` mode first asks every node to flush<br/>its hints and replay its batchlog, and gives up on a node that has not finished within this<br/>many seconds. Raise it when nodes accumulate hints faster than they can replay them within<br/>the default, for example after a node stayed down for a long time. Must be between `1`<br/>and `315360000` (ten years). Default: `300`, in effect once every node runs a version<br/>that knows the option.                                                                    |
-| `max_type_nesting`                                     | integer | `CLUSTER`                               | Maximum nesting depth of a type in a client statement. Collections, tuples, vectors and<br/>user types each add a level. Accepts `1` to `4294967295`. Default: `32`.<br/>Raise the limit only for an existing schema with deeper types, and only to the depth of<br/>those types. A type nested much deeper can crash a node.                                                                                                                                                                                                                                             |
-| `lsa_background_reclaim_goal_in_mb`                    | integer | `CLUSTER`, `DATACENTER`, `RACK`, `NODE` | Amount of free memory per shard, in MiB, which the background memory reclaimer tries to<br/>maintain, so that allocations do not have to reclaim memory synchronously. Must be `0` or<br/>greater; a value above the shard’s memory is capped at it. `0` disables background<br/>reclaiming. Default: `60`.                                                                                                                                                                                                                                                               |
+| Option                                                           | Type    | Scopes                                  | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+|------------------------------------------------------------------|---------|-----------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `auto_repair_enabled`                                            | boolean | `CLUSTER`, `KEYSPACE`, `TABLE`          | Enable [automatic repair](https://docs.scylladb.com/manual/master/features/automatic-repair.md) for tablet-based tables. Default:<br/>`false`. Until the deprecated `auto_repair_enabled_default` option is removed, a node<br/>that sets it in `scylla.yaml` uses that value when no scope sets this option.                                                                                                                                                                                                                                                             |
+| `auto_repair_threshold_in_seconds`                               | integer | `CLUSTER`, `KEYSPACE`, `TABLE`          | Time in seconds since the start of the last successful repair of a tablet after which it is<br/>eligible for automatic repair. A repair restricted to some hosts or datacenters does not count,<br/>and a tablet that was never repaired is eligible immediately. Must be `0` or greater;<br/>`0` disables time-based automatic repair. Default: `86400`. Until the deprecated<br/>`auto_repair_threshold_default_in_seconds` option is removed, a node that sets it in<br/>`scylla.yaml` uses that value when no scope sets this option.                                 |
+| `repair_hints_batchlog_flush_discard_unreplayed_hints`           | boolean | `CLUSTER`                               | A repair of a table with `tombstone_gc` in `repair` mode waits for the hints written<br/>before it to be sent, and records no repair time if that times out. With this option on,<br/>such a timeout discards those hints, so that the next repair does not wait for them again.<br/>This drops every regular hint on the node, for all tables and destinations; a write<br/>acknowledged at consistency level `ANY` that only hints hold is lost. Hints for<br/>materialized views are never discarded. Default: `true`, in effect once every node knows<br/>the option. |
+| `tablet_repair_max_shards_percent`                               | integer | `CLUSTER`, `DATACENTER`, `RACK`, `NODE` | The maximum number of tablet repairs a node takes part in at the same time, as the repair<br/>master or a follower, as a percentage of the node’s shard count. The result is rounded down<br/>and at least one tablet repair per node is allowed. Applies to user-requested and automatic<br/>tablet repair. Accepts `1` to `100`. Default: `100`, no per-node limit: each shard can<br/>take part in one tablet repair.                                                                                                                                                  |
+| `auto_scrub_period_seconds`                                      | integer | `CLUSTER`, `KEYSPACE`, `TABLE`          | Schedule every sstable written or validated more than this many seconds ago for scrub.<br/>Accepts `0` or `3600` to `4294967295`. Default: `0`. `0` disables automatic scrub<br/>at that scope even if a broader scope enabled it, whereas `NULL` removes the value and<br/>falls back to the broader scope. See<br/>[Automatic Scrub](https://docs.scylladb.com/manual/master/operating-scylla/procedures/maintenance/automatic-scrub.md).                                                                                                                               |
+| `repair_hints_batchlog_flush_timeout_in_seconds`                 | integer | `CLUSTER`                               | A repair of a table with `tombstone_gc` in `repair` mode first asks every node to flush<br/>its hints and replay its batchlog, and gives up on a node that has not finished within this<br/>many seconds. Raise it when nodes accumulate hints faster than they can replay them within<br/>the default, for example after a node stayed down for a long time. Must be between `1`<br/>and `315360000` (ten years). Default: `300`, in effect once every node runs a version<br/>that knows the option.                                                                    |
+| `max_type_nesting`                                               | integer | `CLUSTER`                               | Maximum nesting depth of a type in a client statement. Collections, tuples, vectors and<br/>user types each add a level. Accepts `1` to `4294967295`. Default: `32`.<br/>Raise the limit only for an existing schema with deeper types, and only to the depth of<br/>those types. A type nested much deeper can crash a node.                                                                                                                                                                                                                                             |
+| `lsa_background_reclaim_goal_in_mb`                              | integer | `CLUSTER`, `DATACENTER`, `RACK`, `NODE` | Amount of free memory per shard, in MiB, which the background memory reclaimer tries to<br/>maintain, so that allocations do not have to reclaim memory synchronously. Must be `0` or<br/>greater; a value above the shard’s memory is capped at it. `0` disables background<br/>reclaiming. Default: `60`.                                                                                                                                                                                                                                                               |
+| `compaction_controller`                                          | text    | `CLUSTER`                               | Which controller sets the shares of regular compaction: `backlog_proportional` sets<br/>them from the compaction backlog, `rate_matching` so that compaction keeps up with<br/>the work ingestion creates. Every node switches as soon as the value changes.<br/>Default: `backlog_proportional`. A new cluster created with the installed<br/>`initial-cluster-config.cql` starts with `rate_matching`, see [Configuring a new cluster before it starts](#cql-cluster-config-initial).                                                                                   |
+| `compaction_rate_matching_controller_shadow_mode`                | boolean | `CLUSTER`                               | For testing the `rate_matching` compaction controller only. While the<br/>`backlog_proportional` controller sets the shares of regular compaction, also run the<br/>`rate_matching` one, without setting them, and log the shares it would set and what led<br/>to them. Default: `false`.                                                                                                                                                                                                                                                                                |
+| `compaction_rate_matching_controller_rate_window_in_seconds`     | integer | `CLUSTER`                               | The window, in seconds, over which the rate-matching compaction controller averages the<br/>flushes and compactions its target is based on. A longer window smooths out bursts of<br/>flushes, but follows a change in the workload more slowly. Applies to the compaction<br/>groups created after it changes. Range: at least 60. Default: `1800`.                                                                                                                                                                                                                      |
+| `compaction_rate_matching_controller_achieved_window_in_seconds` | integer | `CLUSTER`                               | The window, in seconds, over which the rate-matching compaction controller averages the<br/>rate regular compaction runs at, which it compares with its target. Shorter than the<br/>rate window, so the comparison uses what compaction does now. Applies to the compaction<br/>groups created after it changes. Range: at least 60. Default: `300`.                                                                                                                                                                                                                     |
+| `compaction_rate_matching_controller_responsiveness`             | float   | `CLUSTER`                               | How strongly each update of the rate-matching compaction controller moves the shares of<br/>regular compaction toward its target: it scales them by<br/>(target rate / achieved rate)^responsiveness. Lower values move the shares more<br/>gradually. Range: greater than 0, at most 1. Default: `0.3`.                                                                                                                                                                                                                                                                  |
+| `compaction_rate_matching_controller_max_step`                   | float   | `CLUSTER`                               | The most the rate-matching compaction controller can change the shares of regular<br/>compaction by in one update, as a factor, either way. Range: greater than 1.<br/>Default: `2`.                                                                                                                                                                                                                                                                                                                                                                                      |
 
 <a id="cql-cluster-config-yaml-options"></a>
 
@@ -27364,7 +27416,7 @@ Debian/Ubuntu
 
    > ```console
    > sudo gpg --homedir /tmp --no-default-keyring --keyring /tmp/temp.gpg --keyserver hkp://keyserver.ubuntu.com:80 --recv-keys c503c686b007f39e
-   > sudo gpg --homedir /tmp --no-default-keyring --keyring /tmp/temp.gpg --export --armor c503c686b007f39e | gpg --dearmor > /etc/apt/keyrings/scylladb.gpg
+   > sudo gpg --homedir /tmp --no-default-keyring --keyring /tmp/temp.gpg --export --armor c503c686b007f39e | sudo gpg --dearmor | sudo tee /etc/apt/keyrings/scylladb.gpg > /dev/null
    > ```
 
    > ```console
@@ -30303,165 +30355,15 @@ SCYLLA_ARGS="--log-to-syslog 1 --log-to-stdout 0 --default-log-level info --netw
 # Messaging Service
 
 
-# metric-update-2026.x-to-2026.4.md
+# metric-update-2026.x-to-2027.1.md
 
-# Metrics Update Between 2026.x and 2026.4
+# Metrics Update Between 2026.x and 2027.1
 
-ScyllaDB 2026.4 Dashboards are available as part of the latest [Scylla Monitoring Stack](https://monitoring.docs.scylladb.com).
-
-## New Metrics in 2026.4
-
-The following metrics are new in ScyllaDB 2026.4 compared to 2026.3.
-
-| Metric                                                         | Description                                                                                                                                                                                                                                                                                                                                                                                             |
-|----------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| scylla_column_family_logstor_segments                          | Number of logstor segments owned by this table.                                                                                                                                                                                                                                                                                                                                                         |
-| scylla_column_family_sstables_per_read                         | Number of sstables accessed to serve a single-partition read.                                                                                                                                                                                                                                                                                                                                           |
-| scylla_cql_select_paging_plan_rederivations                    | Counts the pages of a prepared SELECT re-derived, each paying a re-parse, because the paging state pinned another query plan.                                                                                                                                                                                                                                                                           |
-| scylla_encryption_key_attr_cache_blocked                       | Number of key cache blocking load resolves.                                                                                                                                                                                                                                                                                                                                                             |
-| scylla_encryption_key_attr_cache_evictions                     | Number of key cache evictions.                                                                                                                                                                                                                                                                                                                                                                          |
-| scylla_encryption_key_attr_cache_hits                          | Number of key cache hits.                                                                                                                                                                                                                                                                                                                                                                               |
-| scylla_encryption_key_attr_cache_misses                        | Number of key cache misses.                                                                                                                                                                                                                                                                                                                                                                             |
-| scylla_encryption_key_attr_cache_privileged_evictions          | Number of privileged key cache evictions.                                                                                                                                                                                                                                                                                                                                                               |
-| scylla_encryption_key_attr_cache_unprivileged_evictions        | Number of unprivileged key cache evictions.                                                                                                                                                                                                                                                                                                                                                             |
-| scylla_encryption_key_id_cache_blocked                         | Number of key cache blocking load resolves.                                                                                                                                                                                                                                                                                                                                                             |
-| scylla_encryption_key_id_cache_evictions                       | Number of key cache evictions.                                                                                                                                                                                                                                                                                                                                                                          |
-| scylla_encryption_key_id_cache_hits                            | Number of key cache hits.                                                                                                                                                                                                                                                                                                                                                                               |
-| scylla_encryption_key_id_cache_misses                          | Number of key cache misses.                                                                                                                                                                                                                                                                                                                                                                             |
-| scylla_encryption_key_id_cache_privileged_evictions            | Number of privileged key cache evictions.                                                                                                                                                                                                                                                                                                                                                               |
-| scylla_encryption_key_id_cache_unprivileged_evictions          | Number of unprivileged key cache evictions.                                                                                                                                                                                                                                                                                                                                                             |
-| scylla_hints_for_views_manager_discarded_segments              | Number of hints files that were discarded without being replayed.                                                                                                                                                                                                                                                                                                                                       |
-| scylla_hints_manager_discarded_segments                        | Number of hints files that were discarded without being replayed.                                                                                                                                                                                                                                                                                                                                       |
-| scylla_load_balancer_auto_repair_enabled_nr                    | Number of tablets with auto repair enabled.                                                                                                                                                                                                                                                                                                                                                             |
-| scylla_load_balancer_auto_repair_needs_repair_nr               | Number of tablets with auto repair enabled that currently needs repair.                                                                                                                                                                                                                                                                                                                                 |
-| scylla_load_balancer_calls                                     | Number of calls to the load balancer.                                                                                                                                                                                                                                                                                                                                                                   |
-| scylla_load_balancer_cross_rack_collocations                   | Number of co-locating migrations which move replica across racks.                                                                                                                                                                                                                                                                                                                                       |
-| scylla_load_balancer_load                                      | Node load during last load balancing.                                                                                                                                                                                                                                                                                                                                                                   |
-| scylla_load_balancer_migrations_produced                       | Number of migrations produced by the load balancer.                                                                                                                                                                                                                                                                                                                                                     |
-| scylla_load_balancer_migrations_skipped                        | Number of migrations skipped by the load balancer due to load limits.                                                                                                                                                                                                                                                                                                                                   |
-| scylla_load_balancer_rebuilds_produced                         | Number of rebuilds produced by the load balancer.                                                                                                                                                                                                                                                                                                                                                       |
-| scylla_load_balancer_repairs_produced                          | Number of repairs produced by the load balancer.                                                                                                                                                                                                                                                                                                                                                        |
-| scylla_load_balancer_resizes_emitted                           | Number of resizes produced by the load balancer.                                                                                                                                                                                                                                                                                                                                                        |
-| scylla_load_balancer_resizes_finalized                         | Number of resizes finalized by the load balancer.                                                                                                                                                                                                                                                                                                                                                       |
-| scylla_load_balancer_resizes_revoked                           | Number of resizes revoked by the load balancer.                                                                                                                                                                                                                                                                                                                                                         |
-| scylla_logstor_queued_write_count                              | Number of writes currently queued in the write buffer.                                                                                                                                                                                                                                                                                                                                                  |
-| scylla_logstor_sm_compaction_buffer_allocation_waits           | Counts number of times a compaction had to wait for a write buffer to become available.                                                                                                                                                                                                                                                                                                                 |
-| scylla_logstor_sm_compaction_buffers_dropped                   | Counts number of write buffers permanently removed from the pool after they could not be reclaimed.                                                                                                                                                                                                                                                                                                     |
-| scylla_logstor_sm_compaction_buffers_in_use                    | Counts number of write buffers currently held by compaction. The pool size is the cap on concurrent compactions.                                                                                                                                                                                                                                                                                        |
-| scylla_logstor_sm_compaction_bytes_read                        | Counts number of bytes read by compaction.                                                                                                                                                                                                                                                                                                                                                              |
-| scylla_logstor_sm_compaction_failures                          | Counts number of logstor compaction failures.                                                                                                                                                                                                                                                                                                                                                           |
-| scylla_logstor_sm_live_record_bytes                            | Counts the durable live record bytes currently referenced by the primary index.                                                                                                                                                                                                                                                                                                                         |
-| scylla_logstor_sm_live_record_count                            | Counts the durable live records currently referenced by the primary index.                                                                                                                                                                                                                                                                                                                              |
-| scylla_logstor_sm_owned_segments_live_record_bytes             | Record bytes of the live records in the segments that the compaction groups of this shard own. Dead records use the remaining space of these segments. Compaction frees that space.                                                                                                                                                                                                                     |
-| scylla_logstor_sm_segment_free_failures                        | Counts number of logstor segment references that failed to free the segment.                                                                                                                                                                                                                                                                                                                            |
-| scylla_logstor_sm_segment_utilization                          | Distribution by utilization of the segments that the compaction groups of this shard own. The utilization of a segment is the record bytes of its live records divided by the segment size.                                                                                                                                                                                                             |
-| scylla_logstor_sm_separator_buffer_allocation_waits            | Counts number of times the separator had to wait for a write buffer to become available.                                                                                                                                                                                                                                                                                                                |
-| scylla_logstor_sm_separator_buffer_pool_capacity               | Number of write buffers the separator can hold at once, which follows the number of compaction groups.                                                                                                                                                                                                                                                                                                  |
-| scylla_logstor_sm_separator_buffers_allocated                  | Counts number of write buffers the separator buffer pool holds the memory of, including the ones it keeps for reuse.                                                                                                                                                                                                                                                                                    |
-| scylla_logstor_sm_separator_buffers_dropped                    | Counts number of separator write buffers permanently removed from the pool after they could not be reclaimed.                                                                                                                                                                                                                                                                                           |
-| scylla_logstor_sm_separator_flush_failures                     | Counts number of logstor separator flush failures.                                                                                                                                                                                                                                                                                                                                                      |
-| scylla_logstor_sm_separator_task_failures                      | Counts number of logstor separator task failures.                                                                                                                                                                                                                                                                                                                                                       |
-| scylla_logstor_sm_separator_task_queue_size                    | Current number of pending tasks in the separator task queue.                                                                                                                                                                                                                                                                                                                                            |
-| scylla_logstor_sm_write_failures                               | Counts number of write failures when appending to a logstor segment.                                                                                                                                                                                                                                                                                                                                    |
-| scylla_logstor_write_failures                                  | Number of writes that failed to be persisted.                                                                                                                                                                                                                                                                                                                                                           |
-| scylla_memory_logstor_index_entries_bytes                      | Bytes of memory that the logstor primary index entries take, without the nodes and buckets of the B+trees.                                                                                                                                                                                                                                                                                              |
-| scylla_object_storage_integrated_request_queue_length          | The number of queued HTTP requests integrated over time (measured in request-seconds).                                                                                                                                                                                                                                                                                                                  |
-| scylla_object_storage_nr_active_connections                    | Total number of connections with running requests.                                                                                                                                                                                                                                                                                                                                                      |
-| scylla_object_storage_nr_connections                           | Total number of connections.                                                                                                                                                                                                                                                                                                                                                                            |
-| scylla_object_storage_total_connect_latency_sec                | Total time in seconds spent in HTTP CONNECT requests.                                                                                                                                                                                                                                                                                                                                                   |
-| scylla_object_storage_total_connect_requests                   | Total number of HTTP CONNECT requests.                                                                                                                                                                                                                                                                                                                                                                  |
-| scylla_object_storage_total_connect_retries                    | Total number of HTTP CONNECT retries.                                                                                                                                                                                                                                                                                                                                                                   |
-| scylla_object_storage_total_delete_latency_sec                 | Total time in seconds spent in HTTP DELETE requests.                                                                                                                                                                                                                                                                                                                                                    |
-| scylla_object_storage_total_delete_requests                    | Total number of HTTP DELETE requests.                                                                                                                                                                                                                                                                                                                                                                   |
-| scylla_object_storage_total_delete_retries                     | Total number of HTTP DELETE retries.                                                                                                                                                                                                                                                                                                                                                                    |
-| scylla_object_storage_total_get_latency_sec                    | Total time in seconds spent in HTTP GET requests.                                                                                                                                                                                                                                                                                                                                                       |
-| scylla_object_storage_total_get_requests                       | Total number of HTTP GET requests.                                                                                                                                                                                                                                                                                                                                                                      |
-| scylla_object_storage_total_get_retries                        | Total number of HTTP GET retries.                                                                                                                                                                                                                                                                                                                                                                       |
-| scylla_object_storage_total_head_latency_sec                   | Total time in seconds spent in HTTP HEAD requests.                                                                                                                                                                                                                                                                                                                                                      |
-| scylla_object_storage_total_head_requests                      | Total number of HTTP HEAD requests.                                                                                                                                                                                                                                                                                                                                                                     |
-| scylla_object_storage_total_head_retries                       | Total number of HTTP HEAD retries.                                                                                                                                                                                                                                                                                                                                                                      |
-| scylla_object_storage_total_new_connections                    | Total number of new connections created so far.                                                                                                                                                                                                                                                                                                                                                         |
-| scylla_object_storage_total_options_latency_sec                | Total time in seconds spent in HTTP OPTIONS requests.                                                                                                                                                                                                                                                                                                                                                   |
-| scylla_object_storage_total_options_requests                   | Total number of HTTP OPTIONS requests.                                                                                                                                                                                                                                                                                                                                                                  |
-| scylla_object_storage_total_options_retries                    | Total number of HTTP OPTIONS retries.                                                                                                                                                                                                                                                                                                                                                                   |
-| scylla_object_storage_total_patch_latency_sec                  | Total time in seconds spent in HTTP PATCH requests.                                                                                                                                                                                                                                                                                                                                                     |
-| scylla_object_storage_total_patch_requests                     | Total number of HTTP PATCH requests.                                                                                                                                                                                                                                                                                                                                                                    |
-| scylla_object_storage_total_patch_retries                      | Total number of HTTP PATCH retries.                                                                                                                                                                                                                                                                                                                                                                     |
-| scylla_object_storage_total_post_latency_sec                   | Total time in seconds spent in HTTP POST requests.                                                                                                                                                                                                                                                                                                                                                      |
-| scylla_object_storage_total_post_requests                      | Total number of HTTP POST requests.                                                                                                                                                                                                                                                                                                                                                                     |
-| scylla_object_storage_total_post_retries                       | Total number of HTTP POST retries.                                                                                                                                                                                                                                                                                                                                                                      |
-| scylla_object_storage_total_put_latency_sec                    | Total time in seconds spent in HTTP PUT requests.                                                                                                                                                                                                                                                                                                                                                       |
-| scylla_object_storage_total_put_requests                       | Total number of HTTP PUT requests.                                                                                                                                                                                                                                                                                                                                                                      |
-| scylla_object_storage_total_put_retries                        | Total number of HTTP PUT retries.                                                                                                                                                                                                                                                                                                                                                                       |
-| scylla_object_storage_total_read_bytes                         | Total number of bytes read from objects.                                                                                                                                                                                                                                                                                                                                                                |
-| scylla_object_storage_total_read_latency_sec                   | Total time spent reading data from objects.                                                                                                                                                                                                                                                                                                                                                             |
-| scylla_object_storage_total_read_requests                      | Total number of object read requests.                                                                                                                                                                                                                                                                                                                                                                   |
-| scylla_object_storage_total_trace_latency_sec                  | Total time in seconds spent in HTTP TRACE requests.                                                                                                                                                                                                                                                                                                                                                     |
-| scylla_object_storage_total_trace_requests                     | Total number of HTTP TRACE requests.                                                                                                                                                                                                                                                                                                                                                                    |
-| scylla_object_storage_total_trace_retries                      | Total number of HTTP TRACE retries.                                                                                                                                                                                                                                                                                                                                                                     |
-| scylla_object_storage_total_write_bytes                        | Total number of bytes written to objects.                                                                                                                                                                                                                                                                                                                                                               |
-| scylla_object_storage_total_write_latency_sec                  | Total time spent writing data to objects.                                                                                                                                                                                                                                                                                                                                                               |
-| scylla_object_storage_total_write_requests                     | Total number of object write requests.                                                                                                                                                                                                                                                                                                                                                                  |
-| scylla_raft_blocked_followers                                  | Number of followers the leader cannot send entries to, the reason label can be probe (waiting for the reply to a probe of the follower’s log), pipeline_full (the maximal number of append requests is in flight), snapshot (waiting for a snapshot transfer) or log_full (the follower reported that its log is full); followers the failure detector reports down are not counted.                    |
-| scylla_raft_group0_append_entries_in_flight_bytes              | Bytes of append requests currently being sent, as charged against the in-flight memory limit.                                                                                                                                                                                                                                                                                                           |
-| scylla_raft_group0_append_entries_memory_waiters               | Number of append requests currently waiting for the memory of other in-flight append requests to be released.                                                                                                                                                                                                                                                                                           |
-| scylla_raft_group0_append_entries_memory_waits                 | Number of append requests that had to wait for the memory of other in-flight append requests to be released.                                                                                                                                                                                                                                                                                            |
-| scylla_raft_log_full                                           | 1 if the in-memory log reached `max_follower_log_size`, so entries from a leader are being refused.                                                                                                                                                                                                                                                                                                     |
-| scylla_raft_log_limiter_waiters                                | Number of entries currently waiting for the in-memory log to shrink below `max_log_size`.                                                                                                                                                                                                                                                                                                               |
-| scylla_raft_log_limiter_waits                                  | Number of times appending an entry had to wait for the in-memory log to shrink below `max_log_size`; an entry waiting for its turn to be appended is counted only if it still has to wait once its turn comes.                                                                                                                                                                                          |
-| scylla_s3_refused_request_ratio                                | Smoothed share of S3 requests the endpoint is refusing.                                                                                                                                                                                                                                                                                                                                                 |
-| scylla_s3_send_freezes                                         | Times sending was held back after a throttling response.                                                                                                                                                                                                                                                                                                                                                |
-| scylla_s3_throttles                                            | Total number of throttling responses (503 SlowDown etc.) from S3.                                                                                                                                                                                                                                                                                                                                       |
-| scylla_storage_proxy_coordinator_read_repairs_diff_found_total | Number of read repairs in which the full-data reconciliation found actual differences between replicas and repair mutations were sent.                                                                                                                                                                                                                                                                  |
-| scylla_strong_consistency_raft_add_entries                     | Number of entries added on this node, the log_entry_type label can be command, dummy or config.                                                                                                                                                                                                                                                                                                         |
-| scylla_strong_consistency_raft_append_entries_in_flight_bytes  | Bytes of append requests currently being sent, as charged against the in-flight memory limit.                                                                                                                                                                                                                                                                                                           |
-| scylla_strong_consistency_raft_append_entries_memory_waiters   | Number of append requests currently waiting for the memory of other in-flight append requests to be released.                                                                                                                                                                                                                                                                                           |
-| scylla_strong_consistency_raft_append_entries_memory_waits     | Number of append requests that had to wait for the memory of other in-flight append requests to be released.                                                                                                                                                                                                                                                                                            |
-| scylla_strong_consistency_raft_applied_entries                 | Number of log entries applied.                                                                                                                                                                                                                                                                                                                                                                          |
-| scylla_strong_consistency_raft_blocked_followers               | Number of followers the tablet raft group leaders cannot send entries to, the reason label can be probe (waiting for the reply to a probe of the follower’s log), pipeline_full (the maximal number of append requests is in flight), snapshot (waiting for a snapshot transfer) or log_full (the follower reported that its log is full); followers the failure detector reports down are not counted. |
-| scylla_strong_consistency_raft_full_logs                       | Number of raft logs of the table which reached `max_follower_log_size`, so entries from a leader are being refused.                                                                                                                                                                                                                                                                                     |
-| scylla_strong_consistency_raft_in_memory_log_size              | Number of entries in the in-memory part of the raft logs of the table.                                                                                                                                                                                                                                                                                                                                  |
-| scylla_strong_consistency_raft_leaders                         | Number of tablet raft groups of the table led by this node.                                                                                                                                                                                                                                                                                                                                             |
-| scylla_strong_consistency_raft_log_limiter_waiters             | Number of entries currently waiting for an in-memory raft log of the table to shrink below `max_log_size`.                                                                                                                                                                                                                                                                                              |
-| scylla_strong_consistency_raft_log_limiter_waits               | Number of times appending an entry had to wait for the in-memory log to shrink below `max_log_size`; an entry waiting for its turn to be appended is counted only if it still has to wait once its turn comes.                                                                                                                                                                                          |
-| scylla_strong_consistency_raft_log_memory_usage                | Bytes used by the in-memory part of the raft logs of the table.                                                                                                                                                                                                                                                                                                                                         |
-| scylla_strong_consistency_raft_messages_received               | Number of messages received, the message_type determines the type of message.                                                                                                                                                                                                                                                                                                                           |
-| scylla_strong_consistency_raft_messages_sent                   | Number of messages sent, the message_type determines the type of message.                                                                                                                                                                                                                                                                                                                               |
-| scylla_strong_consistency_raft_persisted_log_entries           | Number of log entries persisted.                                                                                                                                                                                                                                                                                                                                                                        |
-| scylla_strong_consistency_raft_polls                           | Number of times raft state machine polled.                                                                                                                                                                                                                                                                                                                                                              |
-| scylla_strong_consistency_raft_queue_entries_for_apply         | Number of log entries scheduled to be applied.                                                                                                                                                                                                                                                                                                                                                          |
-| scylla_strong_consistency_raft_sm_load_snapshot                | Number of times user state machine reloaded with a snapshot.                                                                                                                                                                                                                                                                                                                                            |
-| scylla_strong_consistency_raft_snapshots_taken                 | Number of times user’s state machine snapshotted.                                                                                                                                                                                                                                                                                                                                                       |
-| scylla_strong_consistency_raft_store_snapshot                  | Number of snapshots persisted.                                                                                                                                                                                                                                                                                                                                                                          |
-| scylla_strong_consistency_raft_store_term_and_vote             | Number of times term and vote persisted.                                                                                                                                                                                                                                                                                                                                                                |
-| scylla_strong_consistency_raft_truncate_persisted_log          | Number of times log truncated on storage.                                                                                                                                                                                                                                                                                                                                                               |
-| scylla_strong_consistency_raft_unapplied_entries               | Number of committed raft log entries of the table not applied yet.                                                                                                                                                                                                                                                                                                                                      |
-| scylla_strong_consistency_raft_uncommitted_entries             | Number of raft log entries of the table not committed yet.                                                                                                                                                                                                                                                                                                                                              |
-| scylla_strong_consistency_raft_waiter_awoken                   | Number of waiters that got result back.                                                                                                                                                                                                                                                                                                                                                                 |
-| scylla_strong_consistency_raft_waiter_dropped                  | Number of waiters that did not get result back.                                                                                                                                                                                                                                                                                                                                                         |
-| scylla_tablet_ops_cancelled_transitions                        | Number of tablet transitions which were cancelled and rolled back. Counted by the topology coordinator, so it restarts when the coordinator changes.                                                                                                                                                                                                                                                    |
-
-## Renamed Metrics in 2026.4
-
-The following metrics are renamed in ScyllaDB 2026.4 compared to 2026.3.
-
-| Metric Name in 2026.3                                       | Metric Name in 2026.4                                 |
-|-------------------------------------------------------------|-------------------------------------------------------|
-| scylla_alternator_vector_search_query_items_from_base_table | scylla_alternator_vector_search_items_from_base_table |
-| scylla_alternator_vector_search_query_items_from_vs         | scylla_alternator_vector_search_items_from_vs         |
-| scylla_alternator_vector_search_query_returned_items        | scylla_alternator_vector_search_returned_items        |
-| scylla_logstor_sm_segments_compacted                        | scylla_logstor_sm_compaction_segments_in              |
-| scylla_logstor_sm_compaction_segments_freed                 | scylla_logstor_sm_compaction_segments_out             |
-
-## Removed Metrics in 2026.4
-
-The following metrics are removed in ScyllaDB 2026.4.
-
-* scylla_alternator_vector_search_query
-* scylla_logstor_sm_separator_flow_control_delay
+ScyllaDB 2027.1 Dashboards are available as part of the latest [Scylla Monitoring Stack](https://monitoring.docs.scylladb.com).
 
 ## New and Updated Metrics in Previous 2026.x Releases
 
+* [Metrics Update Between 2026.x and 2026.4](https://docs.scylladb.com/manual/branch-2026.4/upgrade/upgrade-guides/upgrade-guide-from-2026.x-to-2026.4/metric-update-2026.x-to-2026.4.html)
 * [Metrics Update Between 2026.x and 2026.3](https://docs.scylladb.com/manual/branch-2026.3/upgrade/upgrade-guides/upgrade-guide-from-2026.x-to-2026.3/metric-update-2026.x-to-2026.3.html)
 * [Metrics Update Between 2026.1 and 2026.2](https://docs.scylladb.com/manual/branch-2026.2/upgrade/upgrade-guides/upgrade-guide-from-2026.1-to-2026.2/metric-update-2026.1-to-2026.2.html)
 
@@ -34410,8 +34312,8 @@ Login to one of the nodes in the cluster with the UN status. Collect the followi
 2. In the `scylla.yaml` file edit the parameters listed below. The file can be found under `/etc/scylla/`.
    > - **cluster_name** - Set the selected cluster_name
    > - **listen_address** - IP address that ScyllaDB uses to connect to other ScyllaDB nodes in the cluster
-   > - **seeds** - Set the seed nodes
-   > - **endpoint_snitch** - Set the selected snitch
+   > - **seeds** - Set the seed nodes. See [ScyllaDB Seed Nodes](https://docs.scylladb.com/manual/master/kb/seed-nodes.md).
+   > - **endpoint_snitch** - Set the selected snitch. See [ScyllaDB Snitches](https://docs.scylladb.com/manual/master/operating-scylla/system-configuration/snitch.md).
    > - **rpc_address** - Address for CQL client connection
 3. Add the `replace_node_first_boot` parameter to the `scylla.yaml` config file on the new node. This line can be added to any place in the config file. After a successful node replacement, there is no need to remove it from the `scylla.yaml` file. (Note: The obsolete parameters “replace_address” and “replace_address_first_boot” are not supported and should not be used). The value of the `replace_node_first_boot` parameter should be the Host ID of the node to be replaced.
 
@@ -35130,7 +35032,7 @@ For cluster-wide backup and restore, see the [ScyllaDB Manager](https://manager.
 
 ScyllaDB supports several restore methods. Choose the one that matches where your backup files are and whether the cluster topology changed since the backup was taken:
 
-* [Restore a cluster backup](#restore-cluster-backup) - restore a backup made with [nodetool cluster backup](https://docs.scylladb.com/manual/master/operating-scylla/nodetool-commands/cluster/backup.md) into a tablet-based table. Each replica downloads the SSTables of its own tablets straight from object storage, with no streaming between nodes. SSTables that the backup stored as a single copy are re-replicated to all replicas, but a full repair is still required after the restore. Runs on a running cluster.
+* [Restore a cluster backup](#restore-cluster-backup) - restore a backup made with [nodetool cluster backup](https://docs.scylladb.com/manual/master/operating-scylla/nodetool-commands/cluster/backup.md) into a tablet-based table. Each replica downloads the SSTables of its own tablets straight from object storage, with no streaming between nodes, and each tablet is then repaired unless the restore disables it. SSTables that the backup stored as a single copy are re-replicated to all replicas. Runs on a running cluster.
 * [Restore from object storage](#restore-object-storage) - restore SSTables backed up to S3-compatible object storage with [nodetool backup](https://docs.scylladb.com/manual/master/operating-scylla/nodetool-commands/backup.md). Runs on a running cluster and works regardless of cluster topology changes since the backup.
 * [Restore with load and stream](#restore-load-and-stream) - upload backed-up SSTable files to a running cluster; the data is streamed to the nodes owning it. Works regardless of cluster topology changes since the backup.
 * [Restore to an identical cluster](#restore-procedure) - copy snapshot files back in place and restart the nodes. Requires a cluster with the same number of nodes and the same token distribution as at the time of the backup, and each node must be restored from the backup of the **same node**. Suitable for vnode-based keyspaces only.
@@ -35174,8 +35076,10 @@ If you are restoring [encrypted backup files](https://docs.scylladb.com/manual/m
 
 Use this method to restore a backup made with [nodetool cluster backup](https://docs.scylladb.com/manual/master/operating-scylla/nodetool-commands/cluster/backup.md) into a tablet-based table.
 The restore runs as a topology operation: the replicas of each tablet download the SSTables that belong to the tablet
-directly from object storage and attach them, so no data is streamed between nodes. SSTables of repaired data, which the backup
-stored as a single copy, are re-replicated to all replicas. A full repair is still required after the restore.
+directly from object storage and attach them, so the download streams no data between nodes; the repair that follows it,
+unless disabled, compares the replicas and exchanges data between them. SSTables of repaired data, which the backup
+stored as a single copy, are re-replicated to all replicas. After the restore, nothing in the table counts as repaired for
+incremental repair, so the next incremental repair compares all of its data.
 
 The object storage endpoint must be configured on the nodes, as described in [Configuring Object Storage](https://docs.scylladb.com/manual/master/operating-scylla/admin.md#object-storage-configuration).
 
@@ -35193,6 +35097,14 @@ the backup in the location by the snapshot name.
 If the backup was taken from a keyspace or a table with a different name than the destination, also pass
 `source_keyspace` with the original keyspace name, `source_table` with the original table name, or both.
 
+The optional `repair` query parameter says whether to repair each tablet once it is restored: `full`, the default,
+runs a full repair of the tablet, and `disabled` leaves it unrepaired; with `disabled`, run a full repair of the
+table after the restore. The repair needs every node to support the `TABLET_RESTORE_REPAIR` cluster feature. Until
+then the restore does not repair, and its task fails once the data is restored. A tablet whose repair fails, for
+example because one of its replicas is down, stays restored, and the restore task fails with an error naming it. In
+both cases the data is in place: repair the table, or run the restore again, which skips the SSTables it already
+downloaded and repairs the tablets.
+
 **Procedure**
 
 1. Complete the [prerequisites](#restore-prerequisites). The destination table must use tablets; restoring into a vnode-based table fails.
@@ -35209,8 +35121,9 @@ If the backup was taken from a keyspace or a table with a different name than th
    The call returns the ID of the restore task.
 3. Monitor the restore with the [nodetool tasks](https://docs.scylladb.com/manual/master/operating-scylla/nodetool-commands/tasks/index.md) commands, for example
    `nodetool tasks wait <task ID>` to wait for it to finish, or `nodetool tasks status <task ID>` to see its progress.
-4. After the restore completes, run a full repair of the restored table with [nodetool cluster repair](https://docs.scylladb.com/manual/master/operating-scylla/nodetool-commands/cluster/repair.md)
-   on any single node, for example `nodetool cluster repair mykeyspace team_roster`.
+4. If you restored with `repair=disabled`, run a full repair of the restored table after the restore completes, with
+   [nodetool cluster repair](https://docs.scylladb.com/manual/master/operating-scylla/nodetool-commands/cluster/repair.md) on any single node, for example
+   `nodetool cluster repair mykeyspace team_roster`.
 
 #### NOTE
 A replica that is down cannot restore its tablets, so the restore fails rather than wait for it.
@@ -35656,8 +35569,13 @@ Docker
 docker start some-scylla
 ```
 
-1. Verify the node is up and has returned to the ScyllaDB cluster using [nodetool status](https://docs.scylladb.com/manual/master/operating-scylla/nodetool-commands/status.md).
-2. Repeat this procedure for all the relevant nodes in the cluster.
+1. If CQL is enabled (`start_native_transport: true`, the default), wait until ScyllaDB starts listening for CQL client connections on the native transport port:
+   `9042` by default (`native_transport_port`), or `9142` if you use client-to-node encryption
+   on the SSL port (`native_transport_port_ssl`). You can verify that CQL is up with
+   [nodetool statusbinary](https://docs.scylladb.com/manual/master/operating-scylla/nodetool-commands/statusbinary.md), which returns `running`.
+2. Verify the node is up and has returned to the ScyllaDB cluster using [nodetool status](https://docs.scylladb.com/manual/master/operating-scylla/nodetool-commands/status.md).
+   The node status must be `UN` (Up and Normal).
+3. Repeat this procedure for all the relevant nodes in the cluster, one node at a time.
 
 
 # run-in-docker.md
@@ -39912,7 +39830,7 @@ cqlsh> SELECT mutation_source, COUNT(*) FROM MUTATION_FRAGMENTS(ks.tbl) WHERE pk
 
 # SELECT
 
-Querying data from data is done using a `SELECT` statement:
+Querying data from a table is done using a `SELECT` statement:
 
 ```cql
 select_statement: SELECT [ JSON ] [ DISTINCT ] ( `select_clause` | '*' )
@@ -41108,6 +41026,18 @@ Apache®, Apache Cassandra®, Cassandra®, the Apache feather logo and the Apach
 # Service Levels
 
 ## Service Levels CQL commands
+
+Service levels are managed with the following CQL commands:
+
+* `CREATE SERVICE_LEVEL`, `ALTER SERVICE_LEVEL`, and `DROP SERVICE_LEVEL` - create, modify, and delete service levels.
+* `LIST SERVICE_LEVEL` and `LIST ALL SERVICE_LEVELS` - display the parameters of one or all service levels.
+* `ATTACH SERVICE_LEVEL` and `DETACH SERVICE_LEVEL` - assign a service level to a role or remove it from a role.
+* `LIST ATTACHED SERVICE_LEVEL OF` and `LIST ALL ATTACHED SERVICE_LEVELS` - display the service levels attached to roles.
+
+See [Service Level Management](https://docs.scylladb.com/manual/master/features/workload-prioritization.md#workload-priorization-service-level-management) on the
+[Workload Prioritization](https://docs.scylladb.com/manual/master/features/workload-prioritization.md) page for the syntax and examples of these commands.
+
+This page describes the `LIST EFFECTIVE SERVICE LEVEL OF` command.
 
 ### `LIST EFFECTIVE SERVICE LEVEL OF <role>`
 
@@ -48153,12 +48083,12 @@ Apache®, Apache Cassandra®, Cassandra®, the Apache feather logo and the Apach
 <!-- limitations under the License. -->
 
 
-# upgrade-guide-from-2026.x-to-2026.4.md
+# upgrade-guide-from-2026.x-to-2027.1.md
 
-# Upgrade from ScyllaDB 2026.x to ScyllaDB 2026.4
+# Upgrade from ScyllaDB 2026.x to ScyllaDB 2027.1
 
 This document describes a step-by-step procedure for upgrading from ScyllaDB 2026.x
-to ScyllaDB 2026.4 and rollback to version 2026.x if necessary.
+to ScyllaDB 2027.1 and rollback to version 2026.x if necessary.
 
 This guide covers upgrading ScyllaDB on Red Hat Enterprise Linux (RHEL), CentOS, Debian,
 and Ubuntu. See [OS Support by Platform and Version](https://docs.scylladb.com/stable/versioning/os-support-per-version.html)
@@ -48206,7 +48136,7 @@ validating that the node you upgraded is up and running the new version.
 
 **During** the rolling upgrade, it is highly recommended:
 
-* Not to use the new 2026.4 features.
+* Not to use the new 2027.1 features.
 * Not to run administration functions, such as repairs, refresh, rebuild, or add
   or remove nodes. See [sctool](https://manager.docs.scylladb.com/stable/sctool/) for suspending
   ScyllaDB Manager’s scheduled or running repairs.
@@ -48276,7 +48206,7 @@ You should take note of the current version in case you want to [rollback](#roll
 
 Debian/Ubuntu
 
-1. Update the ScyllaDB deb repo to 2026.4.
+1. Update the ScyllaDB deb repo to 2027.1.
    > ```console
    > sudo wget -O /etc/apt/sources.list.d/scylla.list https://downloads.scylladb.com/deb/debian/scylla-2026.4.list
    > ```
@@ -48291,7 +48221,7 @@ Answer ‘y’ to the first two questions.
 
 RHEL/CentOS
 
-1. Update the ScyllaDB rpm repo to 2026.4.
+1. Update the ScyllaDB rpm repo to 2027.1.
    > ```console
    > sudo curl -o /etc/yum.repos.d/scylla.repo -L https://downloads.scylladb.com/rpm/centos/scylla-2026.4.repo
    > ```
@@ -48344,16 +48274,16 @@ Once you are sure the node upgrade was successful, move to the next node in the 
 
 #### WARNING
 The rollback procedure can be applied **only** if some nodes have not been
-upgraded to 2026.4 yet. As soon as the last node in the rolling upgrade
-procedure is started with 2026.4, rollback becomes impossible. At that
+upgraded to 2027.1 yet. As soon as the last node in the rolling upgrade
+procedure is started with 2027.1, rollback becomes impossible. At that
 point, the only way to restore a cluster to 2026.x is by restoring it
 from backup.
 
-The following procedure describes a rollback from ScyllaDB 2026.4 to
+The following procedure describes a rollback from ScyllaDB 2027.1 to
 2026.x. Apply this procedure if an upgrade from 2026.x to
-2026.4 fails before completing on all nodes.
+2027.1 fails before completing on all nodes.
 
-* Use this procedure only on the nodes you upgraded to 2026.4.
+* Use this procedure only on the nodes you upgraded to 2027.1.
 * Execute the following commands one node at a time, moving to the next node
   only after the rollback procedure is completed successfully.
 

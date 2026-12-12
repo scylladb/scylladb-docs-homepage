@@ -14,7 +14,7 @@ For cluster-wide backup and restore, see the [ScyllaDB Manager](https://manager.
 
 ScyllaDB supports several restore methods. Choose the one that matches where your backup files are and whether the cluster topology changed since the backup was taken:
 
-* [Restore a cluster backup](#restore-cluster-backup) - restore a backup made with [nodetool cluster backup](https://docs.scylladb.com/manual/master/operating-scylla/nodetool-commands/cluster/backup.md) into a tablet-based table. Each replica downloads the SSTables of its own tablets straight from object storage, with no streaming between nodes. SSTables that the backup stored as a single copy are re-replicated to all replicas, but a full repair is still required after the restore. Runs on a running cluster.
+* [Restore a cluster backup](#restore-cluster-backup) - restore a backup made with [nodetool cluster backup](https://docs.scylladb.com/manual/master/operating-scylla/nodetool-commands/cluster/backup.md) into a tablet-based table. Each replica downloads the SSTables of its own tablets straight from object storage, with no streaming between nodes, and each tablet is then repaired unless the restore disables it. SSTables that the backup stored as a single copy are re-replicated to all replicas. Runs on a running cluster.
 * [Restore from object storage](#restore-object-storage) - restore SSTables backed up to S3-compatible object storage with [nodetool backup](https://docs.scylladb.com/manual/master/operating-scylla/nodetool-commands/backup.md). Runs on a running cluster and works regardless of cluster topology changes since the backup.
 * [Restore with load and stream](#restore-load-and-stream) - upload backed-up SSTable files to a running cluster; the data is streamed to the nodes owning it. Works regardless of cluster topology changes since the backup.
 * [Restore to an identical cluster](#restore-procedure) - copy snapshot files back in place and restart the nodes. Requires a cluster with the same number of nodes and the same token distribution as at the time of the backup, and each node must be restored from the backup of the **same node**. Suitable for vnode-based keyspaces only.
@@ -58,8 +58,10 @@ If you are restoring [encrypted backup files](https://docs.scylladb.com/manual/m
 
 Use this method to restore a backup made with [nodetool cluster backup](https://docs.scylladb.com/manual/master/operating-scylla/nodetool-commands/cluster/backup.md) into a tablet-based table.
 The restore runs as a topology operation: the replicas of each tablet download the SSTables that belong to the tablet
-directly from object storage and attach them, so no data is streamed between nodes. SSTables of repaired data, which the backup
-stored as a single copy, are re-replicated to all replicas. A full repair is still required after the restore.
+directly from object storage and attach them, so the download streams no data between nodes; the repair that follows it,
+unless disabled, compares the replicas and exchanges data between them. SSTables of repaired data, which the backup
+stored as a single copy, are re-replicated to all replicas. After the restore, nothing in the table counts as repaired for
+incremental repair, so the next incremental repair compares all of its data.
 
 The object storage endpoint must be configured on the nodes, as described in [Configuring Object Storage](https://docs.scylladb.com/manual/master/operating-scylla/admin.md#object-storage-configuration).
 
@@ -77,6 +79,14 @@ the backup in the location by the snapshot name.
 If the backup was taken from a keyspace or a table with a different name than the destination, also pass
 `source_keyspace` with the original keyspace name, `source_table` with the original table name, or both.
 
+The optional `repair` query parameter says whether to repair each tablet once it is restored: `full`, the default,
+runs a full repair of the tablet, and `disabled` leaves it unrepaired; with `disabled`, run a full repair of the
+table after the restore. The repair needs every node to support the `TABLET_RESTORE_REPAIR` cluster feature. Until
+then the restore does not repair, and its task fails once the data is restored. A tablet whose repair fails, for
+example because one of its replicas is down, stays restored, and the restore task fails with an error naming it. In
+both cases the data is in place: repair the table, or run the restore again, which skips the SSTables it already
+downloaded and repairs the tablets.
+
 **Procedure**
 
 1. Complete the [prerequisites](#restore-prerequisites). The destination table must use tablets; restoring into a vnode-based table fails.
@@ -93,8 +103,9 @@ If the backup was taken from a keyspace or a table with a different name than th
    The call returns the ID of the restore task.
 3. Monitor the restore with the [nodetool tasks](https://docs.scylladb.com/manual/master/operating-scylla/nodetool-commands/tasks/index.md) commands, for example
    `nodetool tasks wait <task ID>` to wait for it to finish, or `nodetool tasks status <task ID>` to see its progress.
-4. After the restore completes, run a full repair of the restored table with [nodetool cluster repair](https://docs.scylladb.com/manual/master/operating-scylla/nodetool-commands/cluster/repair.md)
-   on any single node, for example `nodetool cluster repair mykeyspace team_roster`.
+4. If you restored with `repair=disabled`, run a full repair of the restored table after the restore completes, with
+   [nodetool cluster repair](https://docs.scylladb.com/manual/master/operating-scylla/nodetool-commands/cluster/repair.md) on any single node, for example
+   `nodetool cluster repair mykeyspace team_roster`.
 
 #### NOTE
 A replica that is down cannot restore its tablets, so the restore fails rather than wait for it.

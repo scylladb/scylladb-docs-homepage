@@ -2,7 +2,7 @@
 
 # SELECT
 
-Querying data from data is done using a `SELECT` statement:
+Querying data from a table is done using a `SELECT` statement:
 
 ```cql
 select_statement: SELECT [ JSON ] [ DISTINCT ] ( `select_clause` | '*' )

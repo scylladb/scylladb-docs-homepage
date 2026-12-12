@@ -526,18 +526,23 @@ the target cluster may not support; replaying such a statement fails instead of 
 <span id="cql-cluster-config-initial"></span><h2>Configuring a new cluster before it starts<a class="headerlink" href="#configuring-a-new-cluster-before-it-starts" title="Link to this heading">¶</a></h2>
 <p>A new cluster can be created with its configuration already in place, so that no node serves
 clients with a default that was meant to be replaced. Write the statements to a file:</p>
-<div class="highlight-cql notranslate"><div class="highlight"><pre><span></span><span class="c1">-- initial.cql</span>
+<div class="highlight-cql notranslate"><div class="highlight"><pre><span></span><span class="c1">-- initial-cluster-config.cql</span>
 <span class="k">ALTER</span> <span class="n">CLUSTER</span> <span class="k">WITH</span> <span class="n">tablets_per_shard_goal</span> <span class="o">=</span> <span class="mf">200</span><span class="p">;</span>
 <span class="k">ALTER</span> <span class="n">CLUSTER</span> <span class="k">WITH</span> <span class="n">auto_repair_enabled</span> <span class="o">=</span> <span class="n">true</span><span class="p">;</span>
 </pre></div>
 </div>
 <p>and name the file on every node, in <code class="docutils literal notranslate"><span class="pre">scylla.yaml</span></code> or on the command line:</p>
-<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">initial_cluster_config_file</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/etc/scylla/initial.cql</span>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">initial_cluster_config_file</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/etc/scylla/initial-cluster-config.cql</span>
 </pre></div>
 </div>
-<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">scylla --initial-cluster-config-file /etc/scylla/initial.cql</span>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">scylla --initial-cluster-config-file /etc/scylla/initial-cluster-config.cql</span>
 </pre></div>
 </div>
+<p>The <code class="docutils literal notranslate"><span class="pre">scylla.yaml</span></code> installed with ScyllaDB already names
+<code class="docutils literal notranslate"><span class="pre">/etc/scylla/initial-cluster-config.cql</span></code>, which is installed with it and holds the configuration
+ScyllaDB creates a new cluster with. Edit the file before creating the cluster to change its
+initial configuration. An upgrade keeps a <code class="docutils literal notranslate"><span class="pre">scylla.yaml</span></code> that was edited, so an existing cluster
+keeps its configuration.</p>
 <p>The file accepts <code class="docutils literal notranslate"><span class="pre">ALTER</span> <span class="pre">CLUSTER</span></code>, <code class="docutils literal notranslate"><span class="pre">ALTER</span> <span class="pre">DATACENTER</span></code> and <code class="docutils literal notranslate"><span class="pre">ALTER</span> <span class="pre">RACK</span></code> statements that set a
 value. <code class="docutils literal notranslate"><span class="pre">ALTER</span> <span class="pre">NODE</span></code>, <code class="docutils literal notranslate"><span class="pre">=</span> <span class="pre">NULL</span></code>, any other statement, and setting the same option twice at the
 same scope are rejected.</p>
@@ -655,6 +660,54 @@ those types. A type nested much deeper can crash a node.</p></td>
 maintain, so that allocations do not have to reclaim memory synchronously. Must be <code class="docutils literal notranslate"><span class="pre">0</span></code> or
 greater; a value above the shard’s memory is capped at it. <code class="docutils literal notranslate"><span class="pre">0</span></code> disables background
 reclaiming. Default: <code class="docutils literal notranslate"><span class="pre">60</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">compaction_controller</span></code></p></td>
+<td><p>text</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">CLUSTER</span></code></p></td>
+<td><p>Which controller sets the shares of regular compaction: <code class="docutils literal notranslate"><span class="pre">backlog_proportional</span></code> sets
+them from the compaction backlog, <code class="docutils literal notranslate"><span class="pre">rate_matching</span></code> so that compaction keeps up with
+the work ingestion creates. Every node switches as soon as the value changes.
+Default: <code class="docutils literal notranslate"><span class="pre">backlog_proportional</span></code>. A new cluster created with the installed
+<code class="docutils literal notranslate"><span class="pre">initial-cluster-config.cql</span></code> starts with <code class="docutils literal notranslate"><span class="pre">rate_matching</span></code>, see <a class="reference internal" href="#cql-cluster-config-initial"><span class="std std-ref">Configuring a new cluster before it starts</span></a>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">compaction_rate_matching_controller_shadow_mode</span></code></p></td>
+<td><p>boolean</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">CLUSTER</span></code></p></td>
+<td><p>For testing the <code class="docutils literal notranslate"><span class="pre">rate_matching</span></code> compaction controller only. While the
+<code class="docutils literal notranslate"><span class="pre">backlog_proportional</span></code> controller sets the shares of regular compaction, also run the
+<code class="docutils literal notranslate"><span class="pre">rate_matching</span></code> one, without setting them, and log the shares it would set and what led
+to them. Default: <code class="docutils literal notranslate"><span class="pre">false</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">compaction_rate_matching_controller_rate_window_in_seconds</span></code></p></td>
+<td><p>integer</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">CLUSTER</span></code></p></td>
+<td><p>The window, in seconds, over which the rate-matching compaction controller averages the
+flushes and compactions its target is based on. A longer window smooths out bursts of
+flushes, but follows a change in the workload more slowly. Applies to the compaction
+groups created after it changes. Range: at least 60. Default: <code class="docutils literal notranslate"><span class="pre">1800</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">compaction_rate_matching_controller_achieved_window_in_seconds</span></code></p></td>
+<td><p>integer</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">CLUSTER</span></code></p></td>
+<td><p>The window, in seconds, over which the rate-matching compaction controller averages the
+rate regular compaction runs at, which it compares with its target. Shorter than the
+rate window, so the comparison uses what compaction does now. Applies to the compaction
+groups created after it changes. Range: at least 60. Default: <code class="docutils literal notranslate"><span class="pre">300</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">compaction_rate_matching_controller_responsiveness</span></code></p></td>
+<td><p>float</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">CLUSTER</span></code></p></td>
+<td><p>How strongly each update of the rate-matching compaction controller moves the shares of
+regular compaction toward its target: it scales them by
+(target rate / achieved rate)^responsiveness. Lower values move the shares more
+gradually. Range: greater than 0, at most 1. Default: <code class="docutils literal notranslate"><span class="pre">0.3</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">compaction_rate_matching_controller_max_step</span></code></p></td>
+<td><p>float</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">CLUSTER</span></code></p></td>
+<td><p>The most the rate-matching compaction controller can change the shares of regular
+compaction by in one update, as a factor, either way. Range: greater than 1.
+Default: <code class="docutils literal notranslate"><span class="pre">2</span></code>.</p></td>
 </tr>
 </tbody>
 </table>
@@ -1326,7 +1379,7 @@ a stored value, each node uses its <code class="docutils literal notranslate"><s
             
                 <div class="footer-bottom__last-updated">
                     
-                        Last updated on 30 Nov 2026.
+                        Last updated on 10 Dec 2026.
                     
                 </div>
             

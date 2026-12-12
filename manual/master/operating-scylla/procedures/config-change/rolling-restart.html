@@ -423,8 +423,13 @@
 </div>
 </div></div>
 <ol class="arabic simple" start="5">
-<li><p>Verify the node is up and has returned to the ScyllaDB cluster using <a class="reference internal" href="../../nodetool-commands/status.html"><span class="doc">nodetool status</span></a>.</p></li>
-<li><p>Repeat this procedure for all the relevant nodes in the cluster.</p></li>
+<li><p>If CQL is enabled (<code class="docutils literal notranslate"><span class="pre">start_native_transport:</span> <span class="pre">true</span></code>, the default), wait until ScyllaDB starts listening for CQL client connections on the native transport port:
+<code class="docutils literal notranslate"><span class="pre">9042</span></code> by default (<code class="docutils literal notranslate"><span class="pre">native_transport_port</span></code>), or <code class="docutils literal notranslate"><span class="pre">9142</span></code> if you use client-to-node encryption
+on the SSL port (<code class="docutils literal notranslate"><span class="pre">native_transport_port_ssl</span></code>). You can verify that CQL is up with
+<a class="reference internal" href="../../nodetool-commands/statusbinary.html"><span class="doc">nodetool statusbinary</span></a>, which returns <code class="docutils literal notranslate"><span class="pre">running</span></code>.</p></li>
+<li><p>Verify the node is up and has returned to the ScyllaDB cluster using <a class="reference internal" href="../../nodetool-commands/status.html"><span class="doc">nodetool status</span></a>.
+The node status must be <code class="docutils literal notranslate"><span class="pre">UN</span></code> (Up and Normal).</p></li>
+<li><p>Repeat this procedure for all the relevant nodes in the cluster, one node at a time.</p></li>
 </ol>
 </section>
 </section>
@@ -1047,7 +1052,7 @@
             
                 <div class="footer-bottom__last-updated">
                     
-                        Last updated on 01 Jul 2024.
+                        Last updated on 08 Dec 2026.
                     
                 </div>
             

@@ -414,7 +414,7 @@ as it may conflict with ScyllaDB coredump configuration:</p>
 </pre></div>
 </div>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">sudo gpg --homedir /tmp --no-default-keyring --keyring /tmp/temp.gpg --keyserver hkp://keyserver.ubuntu.com:80 --recv-keys c503c686b007f39e</span>
-<span class="go">sudo gpg --homedir /tmp --no-default-keyring --keyring /tmp/temp.gpg --export --armor c503c686b007f39e | gpg --dearmor &gt; /etc/apt/keyrings/scylladb.gpg</span>
+<span class="go">sudo gpg --homedir /tmp --no-default-keyring --keyring /tmp/temp.gpg --export --armor c503c686b007f39e | sudo gpg --dearmor | sudo tee /etc/apt/keyrings/scylladb.gpg &gt; /dev/null</span>
 </pre></div>
 </div>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">sudo wget -O /etc/apt/sources.list.d/scylla.list https://downloads.scylladb.com/deb/debian/scylla-2026.4.list</span>
@@ -1178,7 +1178,7 @@ We recommend against enabling developer mode in production environments to ensur
             
                 <div class="footer-bottom__last-updated">
                     
-                        Last updated on 17 Mar 2026.
+                        Last updated on 08 Dec 2026.
                     
                 </div>
             

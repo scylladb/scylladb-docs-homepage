@@ -37,5 +37,10 @@ Docker
 docker start some-scylla
 ```
 
-1. Verify the node is up and has returned to the ScyllaDB cluster using [nodetool status](https://docs.scylladb.com/manual/master/operating-scylla/nodetool-commands/status.md).
-2. Repeat this procedure for all the relevant nodes in the cluster.
+1. If CQL is enabled (`start_native_transport: true`, the default), wait until ScyllaDB starts listening for CQL client connections on the native transport port:
+   `9042` by default (`native_transport_port`), or `9142` if you use client-to-node encryption
+   on the SSL port (`native_transport_port_ssl`). You can verify that CQL is up with
+   [nodetool statusbinary](https://docs.scylladb.com/manual/master/operating-scylla/nodetool-commands/statusbinary.md), which returns `running`.
+2. Verify the node is up and has returned to the ScyllaDB cluster using [nodetool status](https://docs.scylladb.com/manual/master/operating-scylla/nodetool-commands/status.md).
+   The node status must be `UN` (Up and Normal).
+3. Repeat this procedure for all the relevant nodes in the cluster, one node at a time.

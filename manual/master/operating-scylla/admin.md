@@ -8,7 +8,7 @@ Make sure you have met the [System Requirements](https://docs.scylladb.com/manua
 
 ## Download and Install
 
-See the [getting started page](https://docs.scylladb.com/manual/master/getting-started/index.md) for info on installing ScyllaDB on your platform.
+See [Install ScyllaDB](https://docs.scylladb.com/manual/master/getting-started/install-scylla/index.md) for info on installing ScyllaDB on your platform.
 
 ### System Configuration
 
