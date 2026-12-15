@@ -427,6 +427,99 @@ query <code class="docutils literal notranslate"><span class="pre">system.config
 <p>To disable automatic repair by default for the whole cluster, run <code class="docutils literal notranslate"><span class="pre">ALTER</span> <span class="pre">CLUSTER</span> <span class="pre">WITH</span> <span class="pre">auto_repair_enabled</span> <span class="pre">=</span> <span class="pre">false</span></code>.
 A keyspace or table that stores its own <code class="docutils literal notranslate"><span class="pre">auto_repair_enabled</span> <span class="pre">=</span> <span class="pre">true</span></code> keeps automatic repair; set that
 option to <code class="docutils literal notranslate"><span class="pre">NULL</span></code> at both the keyspace and table scopes to make it follow the cluster value again.</p>
+</section>
+<section id="size-based-trigger">
+<h2>Size-based trigger<a class="headerlink" href="#size-based-trigger" title="Link to this heading">¶</a></h2>
+<p>A tablet can also be repaired before its repair interval elapses, once enough of its data has
+accumulated without being repaired.</p>
+<p>The main reason to do so is read amplification. <a class="reference internal" href="incremental-repair.html"><span class="doc">Incremental Repair</span></a> keeps a tablet’s repaired and unrepaired SSTables apart, and
+the two sets are never compacted together, so a read has to merge across both. The more
+unrepaired data a tablet accumulates relative to what has already been repaired, the more
+SSTables a read touches. Repairing the tablet lets the two sets be compacted into one again.</p>
+<p>This matters most for overwrite-heavy and delete-heavy workloads, where the separation also
+holds back compaction itself: a newer version of a row, or a tombstone, cannot be compacted
+against the older data it supersedes while the two sit on opposite sides of the split. Setting a
+size-based threshold is recommended for such workloads. It also helps when a table takes writes
+unevenly, since a tablet that has just absorbed a large amount of new data is repaired promptly
+rather than waiting out the full interval.</p>
+<p>The trigger is on by default, at a fraction of <code class="docutils literal notranslate"><span class="pre">0.1</span></code>: ScyllaDB repairs a tablet once the
+average unrepaired size of its replicas reaches 10% of their average SSTable size. The fraction
+is set with the same per table, per keyspace or cluster-wide forms as <code class="docutils literal notranslate"><span class="pre">auto_repair_enabled</span></code>:</p>
+<div class="highlight-cql notranslate"><div class="highlight"><pre><span></span><span class="k">ALTER</span> <span class="k">TABLE</span> <span class="n">ks</span><span class="mf">.</span><span class="n">tbl</span> <span class="k">WITH</span> <span class="n">auto_repair_threshold_size_fraction</span> <span class="o">=</span> <span class="mf">0.25</span><span class="p">;</span>
+</pre></div>
+</div>
+<p>Setting the fraction to <code class="docutils literal notranslate"><span class="pre">0</span></code> disables the trigger, leaving only the repair interval.</p>
+<p>A second option guards tablets that hold very little data, so that a nearly empty tablet is not
+repaired over and over for a handful of bytes:</p>
+<div class="highlight-cql notranslate"><div class="highlight"><pre><span></span><span class="k">ALTER</span> <span class="k">TABLE</span> <span class="n">ks</span><span class="mf">.</span><span class="n">tbl</span> <span class="k">WITH</span> <span class="n">auto_repair_threshold_min_size_in_bytes</span> <span class="o">=</span> <span class="mf">10485760</span><span class="p">;</span>
+</pre></div>
+</div>
+<p>Below this much unrepaired data per tablet the fraction is not consulted at all, and the tablet
+waits for the repair interval or for a manual repair. It defaults to 10 MiB, as in the example
+above.</p>
+<p>Both sizes count SSTable data only. Data stored in logstor is not classified by repair, so a
+table stored in logstor has nothing for the size-based trigger to measure and is repaired on
+the repair interval alone.</p>
+<p>The two options combine with the repair interval in the usual way, so a cluster-wide interval
+can stand while one table is repaired on size alone:</p>
+<div class="highlight-cql notranslate"><div class="highlight"><pre><span></span><span class="k">ALTER</span> <span class="n">CLUSTER</span> <span class="k">WITH</span> <span class="n">auto_repair_threshold_in_seconds</span> <span class="o">=</span> <span class="mf">86400</span><span class="p">;</span>
+<span class="k">ALTER</span> <span class="k">TABLE</span> <span class="n">ks</span><span class="mf">.</span><span class="n">tbl</span> <span class="k">WITH</span> <span class="n">auto_repair_threshold_in_seconds</span> <span class="o">=</span> <span class="mf">0</span>
+                    <span class="k">AND</span> <span class="n">auto_repair_threshold_size_fraction</span> <span class="o">=</span> <span class="mf">0.1</span><span class="p">;</span>
+</pre></div>
+</div>
+<p>The two triggers are independent, and whichever condition is met first starts the repair.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Setting <code class="docutils literal notranslate"><span class="pre">auto_repair_threshold_in_seconds</span></code> to <code class="docutils literal notranslate"><span class="pre">0</span></code> disables only the time-based trigger.
+Before the size-based trigger existed, that left a table with no automatic repair at all.
+After an upgrade such a table is repaired on size, at the default fraction. To keep it out
+of automatic repair, set <code class="docutils literal notranslate"><span class="pre">auto_repair_enabled</span></code> to <code class="docutils literal notranslate"><span class="pre">false</span></code> for it, or set its
+<code class="docutils literal notranslate"><span class="pre">auto_repair_threshold_size_fraction</span></code> to <code class="docutils literal notranslate"><span class="pre">0</span></code> as well.</p>
+</div>
+<p>When more tablets are due than can be repaired at once, they are repaired in order of how far
+past their threshold they are: the time since the last repair as a multiple of the repair
+interval, or the unrepaired fraction as a multiple of the size threshold, whichever is the
+larger for the tablet. A tablet far overdue on either trigger is therefore repaired first, and
+neither trigger can hold the other back indefinitely: a tablet selected by the interval
+overtakes one selected by its size once more intervals have passed since its last repair than
+the other is multiples past its fraction. The size multiple counts up to ten, which a wholly
+unrepaired tablet reaches at the default fraction of <code class="docutils literal notranslate"><span class="pre">0.1</span></code>, so a tablet is never behind the
+ones selected on size alone for more than ten intervals, however small the fraction is set. A smaller
+fraction therefore repairs a tablet sooner, but does not give it more than ten intervals of
+priority over the repair interval: with a fraction of <code class="docutils literal notranslate"><span class="pre">0.01</span></code>, every tablet that is 10%
+unrepaired or more counts the same against interval-selected tablets. Such tablets are still
+repaired in order of their unrepaired fraction among themselves. Repairs requested through
+the API come before all automatic ones.</p>
+<p>The node acting as the topology coordinator logs which trigger selected each tablet it
+schedules for automatic repair, with the tablet’s unrepaired fraction when it was selected on
+size and the multiple it was ordered by:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>Scheduling tablet repair tablet=&lt;table id&gt;:&lt;tablet&gt; request_type=auto_repair trigger=size unrepaired_fraction=0.231 urgency=2.310
+</pre></div>
+</div>
+<p>Repairing a tablet resets the repair interval for it, whichever trigger started the repair —
+including one requested through the API. The next time-based repair of that tablet is
+therefore due one interval after the last repair <em>began</em>, not one interval after the last
+time-based one. A repair restricted to particular replicas with <code class="docutils literal notranslate"><span class="pre">hosts_filter</span></code> or
+<code class="docutils literal notranslate"><span class="pre">dcs_filter</span></code> is the exception: it leaves the interval untouched, since it did not repair
+every replica.</p>
+<p>A repair requested through the API with <code class="docutils literal notranslate"><span class="pre">incremental_mode=disabled</span></code> is an exception in the
+other direction. It records a repair time, so it resets the repair interval, but by design it
+does not update the tablet’s incremental repair state, so the SSTables that were unrepaired
+before it still count as unrepaired, and a tablet that was past its size threshold is selected
+by the size-based trigger again on the next round. Use
+<code class="docutils literal notranslate"><span class="pre">incremental_mode=full</span></code> for a repair that covers every SSTable <em>and</em> updates that state,
+which resets both triggers.</p>
+<p>A tablet migration does not by itself bring the size-based trigger forward: by default it
+streams the SSTable files, which keep their repaired state. With <code class="docutils literal notranslate"><span class="pre">enable_file_stream</span></code> set to
+<code class="docutils literal notranslate"><span class="pre">false</span></code>, however, the new replica is written as new, unrepaired SSTables, so about 1/RF of
+the tablet’s data is unrepaired after every migration and, unless the fraction is set above
+that or the tablet is below the size floor, the tablet is repaired right after it. SSTables loaded with load and stream are unrepaired in
+the same way, where repairing the tablets they touch soon is usually what is wanted.</p>
+<p>Both options can be set once every node in the cluster supports them, and the trigger
+additionally needs every replica of a tablet to report its unrepaired size. While a cluster is
+being upgraded, tablets with a replica on a node that does not yet report it are repaired on
+the repair interval alone. The trigger is also inactive where Incremental Repair is not available, since
+repair would not then mark any data as repaired.</p>
 <p>Automatic repair relies on <a class="reference internal" href="incremental-repair.html"><span class="doc">Incremental Repair</span></a> and as such it only works with <a class="reference internal" href="../architecture/tablets.html"><span class="doc">tablet</span></a> tables.</p>
 <p>Tables of <a class="reference internal" href="../cql/ddl.html#consistency-option"><span class="std std-ref">strongly consistent keyspaces</span></a> are never repaired automatically:
 repair doesn’t apply to them, because Raft replicates their writes. Such a keyspace and its tables
@@ -558,6 +651,7 @@ the whole cluster don’t apply to them.</p>
 <li><a class="reference internal" href="#">Automatic Repair</a><ul>
 <li><a class="reference internal" href="#configuring-with-cql">Configuring with CQL</a></li>
 <li><a class="reference internal" href="#deprecated-scylla-yaml-options">Deprecated scylla.yaml options</a></li>
+<li><a class="reference internal" href="#size-based-trigger">Size-based trigger</a></li>
 </ul>
 </li>
 </ul>
@@ -1054,7 +1148,7 @@ the whole cluster don’t apply to them.</p>
             
                 <div class="footer-bottom__last-updated">
                     
-                        Last updated on 26 Nov 2026.
+                        Last updated on 03 Nov 2026.
                     
                 </div>
             

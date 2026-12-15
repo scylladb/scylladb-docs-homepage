@@ -399,7 +399,9 @@ about tables, materialized views, and secondary indices may be provided, e.g. th
 Cluster configuration overrides stored at any scope (cluster, keyspace, or table) are not part of the
 <code class="docutils literal notranslate"><span class="pre">CREATE</span></code> statements; they are described by separate rows of type <code class="docutils literal notranslate"><span class="pre">cluster_config</span></code>, <code class="docutils literal notranslate"><span class="pre">keyspace_config</span></code>,
 or <code class="docutils literal notranslate"><span class="pre">table_config</span></code>, holding <code class="docutils literal notranslate"><span class="pre">ALTER</span> <span class="pre">CLUSTER</span></code>, <code class="docutils literal notranslate"><span class="pre">ALTER</span> <span class="pre">KEYSPACE</span></code>, or <code class="docutils literal notranslate"><span class="pre">ALTER</span> <span class="pre">TABLE</span></code> statements, which
-follow all keyspaces.
+follow all keyspaces. A cluster-scope option that the schema statements need, such as
+<code class="docutils literal notranslate"><span class="pre">object_storage_endpoints</span></code>, is not in the <code class="docutils literal notranslate"><span class="pre">cluster_config</span></code> row: it is in a row of type
+<code class="docutils literal notranslate"><span class="pre">schema_prerequisite</span></code>, which leads the output.
 See <a class="reference internal" href="cluster-config.html"><span class="doc">Cluster configuration</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">DESCRIBE</span> <span class="pre">[FULL]</span> <span class="pre">SCHEMA</span> <span class="pre">WITH</span> <span class="pre">INTERNALS</span> <span class="pre">AND</span> <span class="pre">PASSWORDS</span></code>: aside from the information retrieved as part of the
 previous tier, the statements corresponding to restoring roles <em>do</em> contain information about their
@@ -476,51 +478,57 @@ restoring the log table’s properties</p></td>
 <td><p>the materialized view</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">CREATE</span> <span class="pre">MATERIALIZED</span> <span class="pre">VIEW</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cluster_config</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">schema_prerequisite</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">null</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">cluster</span></code></p></td>
+<td><p>The cluster-scope options that the schema statements need, one <code class="docutils literal notranslate"><span class="pre">ALTER</span> <span class="pre">CLUSTER</span></code> statement per line.
+A restore must execute them before the rest of the output.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cluster_config</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">null</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">cluster</span></code></p></td>
 <td><p>The cluster configuration overrides stored at cluster scope, one <code class="docutils literal notranslate"><span class="pre">ALTER</span> <span class="pre">CLUSTER</span></code> statement per line.
 See <a class="reference internal" href="cluster-config.html"><span class="doc">Cluster configuration</span></a>.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">keyspace_config</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">keyspace_config</span></code></p></td>
 <td><p>the keyspace</p></td>
 <td><p>the keyspace</p></td>
 <td><p>The cluster configuration overrides stored at keyspace scope, one <code class="docutils literal notranslate"><span class="pre">ALTER</span> <span class="pre">KEYSPACE</span></code> statement per line.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">table_config</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">table_config</span></code></p></td>
 <td><p>the keyspace</p></td>
 <td><p>the table</p></td>
 <td><p>The cluster configuration overrides stored at table scope, one <code class="docutils literal notranslate"><span class="pre">ALTER</span> <span class="pre">TABLE</span></code> statement per line.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">role</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">role</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">null</span></code></p></td>
 <td><p>the role</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">CREATE</span> <span class="pre">ROLE</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">grant_role</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">grant_role</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">null</span></code></p></td>
 <td><p>the granted role</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">GRANT</span> <span class="pre">&lt;role&gt;</span> <span class="pre">TO</span> <span class="pre">&lt;role&gt;</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">grant_permission</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">grant_permission</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">null</span></code></p></td>
 <td><p>the role the permission is granted to</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">GRANT</span> <span class="pre">&lt;permission&gt;</span> <span class="pre">ON</span> <span class="pre">&lt;resource&gt;</span> <span class="pre">TO</span> <span class="pre">&lt;role&gt;</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">service_level</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">service_level</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">null</span></code></p></td>
 <td><p>the service level</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">CREATE</span> <span class="pre">SERVICE</span> <span class="pre">LEVEL</span></code>; for the built-in <code class="docutils literal notranslate"><span class="pre">driver</span></code> service level, an <code class="docutils literal notranslate"><span class="pre">ALTER</span></code> or <code class="docutils literal notranslate"><span class="pre">DROP</span></code> statement may
 follow or replace it, so there can be more than one row with the same name</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">service_level_attachment</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">service_level_attachment</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">null</span></code></p></td>
 <td><p>the service level</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">ATTACH</span> <span class="pre">SERVICE</span> <span class="pre">LEVEL</span> <span class="pre">&lt;service</span> <span class="pre">level&gt;</span> <span class="pre">TO</span> <span class="pre">&lt;role&gt;</span></code></p></td>
 </tr>
 </tbody>
 </table>
-<p>The rows of type <code class="docutils literal notranslate"><span class="pre">keyspace_config</span></code>, <code class="docutils literal notranslate"><span class="pre">table_config</span></code>, <code class="docutils literal notranslate"><span class="pre">role</span></code>, <code class="docutils literal notranslate"><span class="pre">grant_role</span></code>, <code class="docutils literal notranslate"><span class="pre">grant_permission</span></code>,
+<p>The rows of type <code class="docutils literal notranslate"><span class="pre">schema_prerequisite</span></code>, <code class="docutils literal notranslate"><span class="pre">keyspace_config</span></code>, <code class="docutils literal notranslate"><span class="pre">table_config</span></code>, <code class="docutils literal notranslate"><span class="pre">role</span></code>, <code class="docutils literal notranslate"><span class="pre">grant_role</span></code>, <code class="docutils literal notranslate"><span class="pre">grant_permission</span></code>,
 <code class="docutils literal notranslate"><span class="pre">service_level</span></code> and <code class="docutils literal notranslate"><span class="pre">service_level_attachment</span></code> are emitted only with <code class="docutils literal notranslate"><span class="pre">WITH</span> <span class="pre">INTERNALS</span></code>. The rows of the three
 <code class="docutils literal notranslate"><span class="pre">*_config</span></code> types are the cluster configuration; they can be selected or skipped as a group, e.g. to apply the
 configuration only after the data is restored.</p>
@@ -531,7 +539,8 @@ tables. A direct <code class="docutils literal notranslate"><span class="pre">DE
 not be executed.</p>
 <p>The rows are emitted in an order in which the statements can be executed one after the other:</p>
 <ol class="arabic simple">
-<li><p>without <code class="docutils literal notranslate"><span class="pre">WITH</span> <span class="pre">INTERNALS</span></code> only: the cluster-scope <code class="docutils literal notranslate"><span class="pre">cluster_config</span></code> row,</p></li>
+<li><p>without <code class="docutils literal notranslate"><span class="pre">WITH</span> <span class="pre">INTERNALS</span></code>: the cluster-scope <code class="docutils literal notranslate"><span class="pre">cluster_config</span></code> row; with <code class="docutils literal notranslate"><span class="pre">WITH</span> <span class="pre">INTERNALS</span></code>: the
+<code class="docutils literal notranslate"><span class="pre">schema_prerequisite</span></code> row,</p></li>
 <li><p>for each keyspace, in alphabetical order: the keyspace, its user-defined types (each after the types it depends
 on), functions, aggregates and tables; each table is followed by its indexes, its materialized views and the
 <code class="docutils literal notranslate"><span class="pre">ALTER</span> <span class="pre">TABLE</span></code> statement of its CDC log table,</p></li>
@@ -540,6 +549,10 @@ in keyspace order, each keyspace’s row before its tables’ rows,</p></li>
 <li><p>with <code class="docutils literal notranslate"><span class="pre">WITH</span> <span class="pre">INTERNALS</span></code> only: roles, role grants, permission grants, service levels and service level
 attachments.</p></li>
 </ol>
+<p><code class="docutils literal notranslate"><span class="pre">ALTER</span> <span class="pre">CLUSTER</span></code> returns before each node applies the new value. A statement that follows the
+<code class="docutils literal notranslate"><span class="pre">schema_prerequisite</span></code> row immediately can therefore fail, e.g. <code class="docutils literal notranslate"><span class="pre">CREATE</span> <span class="pre">KEYSPACE</span></code> with the error
+<code class="docutils literal notranslate"><span class="pre">Endpoint</span> <span class="pre">...</span> <span class="pre">not</span> <span class="pre">configured</span></code>. Execute the statement again, or wait until <code class="docutils literal notranslate"><span class="pre">system.config</span></code> shows the value
+on each node before you continue.</p>
 </section>
 </section>
 <section id="required-permissions">
@@ -1232,7 +1245,7 @@ See <a class="reference internal" href="../operating-scylla/security/authorizati
             
                 <div class="footer-bottom__last-updated">
                     
-                        Last updated on 29 Oct 2026.
+                        Last updated on 22 Nov 2026.
                     
                 </div>
             

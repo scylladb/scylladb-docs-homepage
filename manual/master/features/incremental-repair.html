@@ -401,6 +401,15 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">full</span></code>: Forces the repair to process <strong>all</strong> SSTables, including those that have been previously repaired. This is useful when a complete data validation is required. The repair status is updated upon completion.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">disabled</span></code>: Completely disables the incremental repair logic for the current operation. The repair behaves like a classic, non-incremental repair, and it does not read or update any incremental repair status markers.</p></li>
 </ul>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Because <code class="docutils literal notranslate"><span class="pre">disabled</span></code> does not update the incremental repair status markers, every SSTable the
+tablet holds still counts as unrepaired once the repair completes. A table that relies on the
+size-based trigger of <a class="reference internal" href="automatic-repair.html"><span class="doc">Automatic Repair</span></a> is therefore selected
+again on the next planning round, even though the data was just repaired. Use <code class="docutils literal notranslate"><span class="pre">full</span></code> instead
+when you want a repair that processes every SSTable <em>and</em> records the result, so that both the
+size-based and the time-based trigger are reset.</p>
+</div>
 <p>The incremental_mode parameter can be specified using nodetool cluster repair, e.g., nodetool cluster repair –incremental-mode incremental.
 It can also be specified with the REST API, e.g.:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">curl</span> <span class="o">-</span><span class="n">X</span> <span class="n">POST</span> <span class="s2">"http://127.0.0.1:10000/storage_service/tablets/repair?ks=ks1&amp;table=tb1&amp;tokens=all&amp;incremental_mode=incremental"</span>
@@ -1044,7 +1053,7 @@ It can also be specified with the REST API, e.g.:</p>
             
                 <div class="footer-bottom__last-updated">
                     
-                        Last updated on 02 Feb 2026.
+                        Last updated on 01 Nov 2026.
                     
                 </div>
             

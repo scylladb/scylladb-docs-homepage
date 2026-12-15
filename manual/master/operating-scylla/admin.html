@@ -700,6 +700,53 @@ cannot use the name of that entry.</p>
 move the data: the sstables that it writes after the change go to the new
 address, and the sstables that are at the old address stay there.</p>
 </section>
+<section id="setting-the-endpoints-with-cql">
+<span id="admin-object-storage-cql"></span><h3>Setting the endpoints with CQL<a class="headerlink" href="#setting-the-endpoints-with-cql" title="Link to this heading">¶</a></h3>
+<p>You can set the endpoint list with CQL, with no change to <code class="docutils literal notranslate"><span class="pre">scylla.yaml</span></code>. The
+list is the <a class="reference internal" href="../cql/cluster-config.html"><span class="doc">cluster configuration</span></a> option
+<code class="docutils literal notranslate"><span class="pre">object_storage_endpoints</span></code>. Its value is a JSON list with the same entries as
+in <code class="docutils literal notranslate"><span class="pre">scylla.yaml</span></code>, on one line:</p>
+<div class="highlight-cql notranslate"><div class="highlight"><pre><span></span><span class="k">ALTER</span> <span class="n">CLUSTER</span> <span class="k">WITH</span> <span class="n">object_storage_endpoints</span> <span class="o">=</span>
+  <span class="s1">'[{"name": "store", "type": "s3", "uri": "https://s3.us-east-1.amazonaws.com", "aws_region": "us-east-1"}]'</span><span class="p">;</span>
+</pre></div>
+</div>
+<p>You can set the option for the cluster only, so every node gets the same list.</p>
+<p>Obey these rules:</p>
+<ul class="simple">
+<li><p>The list replaces the <code class="docutils literal notranslate"><span class="pre">object_storage_endpoints</span></code> list of the
+<code class="docutils literal notranslate"><span class="pre">scylla.yaml</span></code> of every node. ScyllaDB does not merge the two lists.</p></li>
+<li><p>The value must be valid JSON. ScyllaDB stores it in a compact form, so the
+value that <code class="docutils literal notranslate"><span class="pre">DESCRIBE</span></code> shows can have different spacing from the value
+that you set.</p></li>
+<li><p>ScyllaDB rejects a value in which an entry is not valid. Each S3 entry must
+have <code class="docutils literal notranslate"><span class="pre">aws_region</span></code>: the <code class="docutils literal notranslate"><span class="pre">AWS_DEFAULT_REGION</span></code> of a node is not used for
+a list that applies to all nodes.</p></li>
+<li><p>ScyllaDB rejects a value in which an entry has a key that is not known or
+that does not apply to the entry. <code class="docutils literal notranslate"><span class="pre">aws_region</span></code>, <code class="docutils literal notranslate"><span class="pre">iam_role_arn</span></code>, <code class="docutils literal notranslate"><span class="pre">port</span></code>
+and <code class="docutils literal notranslate"><span class="pre">https</span></code> do not apply to a GCS entry. <code class="docutils literal notranslate"><span class="pre">credentials_file</span></code> does not
+apply to an S3 entry. <code class="docutils literal notranslate"><span class="pre">port</span></code> and <code class="docutils literal notranslate"><span class="pre">https</span></code> do not apply to an entry whose
+address is a URL, in <code class="docutils literal notranslate"><span class="pre">uri</span></code> or in <code class="docutils literal notranslate"><span class="pre">name</span></code>.</p></li>
+<li><p>The <code class="docutils literal notranslate"><span class="pre">name</span></code> of an entry must not be empty, and <code class="docutils literal notranslate"><span class="pre">port</span></code> must be in the
+range 1 to 65535.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">credentials_file</span></code> is a path on each node.</p></li>
+<li><p>ScyllaDB rejects a list that does not have an endpoint that a keyspace
+uses, with the type that the keyspace uses.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">=</span> <span class="pre">NULL</span></code> removes the list, and each node uses its <code class="docutils literal notranslate"><span class="pre">scylla.yaml</span></code> list
+again. ScyllaDB rejects <code class="docutils literal notranslate"><span class="pre">=</span> <span class="pre">NULL</span></code> while a keyspace uses object storage,
+because it does not examine the <code class="docutils literal notranslate"><span class="pre">scylla.yaml</span></code> lists. Set a list that has
+the endpoints in use instead.</p></li>
+</ul>
+<p>To see the endpoints that a node uses, query <code class="docutils literal notranslate"><span class="pre">system.config</span></code> on that node:</p>
+<div class="highlight-cql notranslate"><div class="highlight"><pre><span></span><span class="k">SELECT</span> <span class="n">source</span><span class="p">,</span> <span class="n">value</span> <span class="k">FROM</span> <span class="n">system</span><span class="mf">.</span><span class="n">config</span> <span class="k">WHERE</span> <span class="n">name</span> <span class="o">=</span> <span class="s1">'object_storage_endpoints'</span><span class="p">;</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">ALTER</span> <span class="pre">CLUSTER</span></code> returns before each node applies the new list. A
+<code class="docutils literal notranslate"><span class="pre">CREATE</span> <span class="pre">KEYSPACE</span></code> that names a new endpoint immediately after the
+<code class="docutils literal notranslate"><span class="pre">ALTER</span> <span class="pre">CLUSTER</span></code> statement can fail with <code class="docutils literal notranslate"><span class="pre">Endpoint</span> <span class="pre">...</span> <span class="pre">not</span> <span class="pre">configured</span></code>.
+This also applies when you replay the output of
+<code class="docutils literal notranslate"><span class="pre">DESCRIBE</span> <span class="pre">SCHEMA</span> <span class="pre">WITH</span> <span class="pre">INTERNALS</span></code>. Execute the statement again, or wait
+until the query above shows the endpoint on each node.</p>
+</section>
 <section id="s3-credentials">
 <h3>S3 credentials<a class="headerlink" href="#s3-credentials" title="Link to this heading">¶</a></h3>
 <p>This section applies to S3 and S3-compatible endpoints. Credentials for GCS
@@ -855,9 +902,9 @@ For compression in transit, you can configure compression between nodes or betwe
 </ul>
 </section>
 </section>
-<section id="configuring-tls-ssl-in-scylla-yaml">
-<h2>Configuring TLS/SSL in scylla.yaml<a class="headerlink" href="#configuring-tls-ssl-in-scylla-yaml" title="Link to this heading">¶</a></h2>
-<p>ScyllaDB supports encryption between nodes and between client and node. See the ScyllaDB <a class="reference internal" href="security/index.html"><span class="doc">ScyllaDB TLS/SSL guide:</span></a> for configuration settings.</p>
+<section id="configuring-tls-in-scylla-yaml">
+<h2>Configuring TLS in scylla.yaml<a class="headerlink" href="#configuring-tls-in-scylla-yaml" title="Link to this heading">¶</a></h2>
+<p>ScyllaDB supports encryption between nodes and between client and node. See the ScyllaDB <a class="reference internal" href="security/index.html"><span class="doc">ScyllaDB TLS guide:</span></a> for configuration settings.</p>
 </section>
 <section id="networking">
 <span id="cqlsh-networking"></span><h2>Networking<a class="headerlink" href="#networking" title="Link to this heading">¶</a></h2>
@@ -1400,6 +1447,7 @@ with the ScyllaDB REST API.</p>
 <li><a class="reference internal" href="#amazon-s3-and-s3-compatible-stores">Amazon S3 and S3-compatible stores</a></li>
 <li><a class="reference internal" href="#google-cloud-storage">Google Cloud Storage</a></li>
 <li><a class="reference internal" href="#the-endpoint-name">The endpoint name</a></li>
+<li><a class="reference internal" href="#setting-the-endpoints-with-cql">Setting the endpoints with CQL</a></li>
 <li><a class="reference internal" href="#s3-credentials">S3 credentials</a></li>
 <li><a class="reference internal" href="#tuning-options">Tuning options</a></li>
 <li><a class="reference internal" href="#using-oracle-oci-object-storage">Using Oracle OCI Object Storage</a></li>
@@ -1410,7 +1458,7 @@ with the ScyllaDB REST API.</p>
 <li><a class="reference internal" href="#internode-compression">Internode Compression</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#configuring-tls-ssl-in-scylla-yaml">Configuring TLS/SSL in scylla.yaml</a></li>
+<li><a class="reference internal" href="#configuring-tls-in-scylla-yaml">Configuring TLS in scylla.yaml</a></li>
 <li><a class="reference internal" href="#networking">Networking</a><ul>
 <li><a class="reference internal" href="#advanced-networking">Advanced networking</a></li>
 </ul>
@@ -1944,7 +1992,7 @@ with the ScyllaDB REST API.</p>
             
                 <div class="footer-bottom__last-updated">
                     
-                        Last updated on 08 Dec 2026.
+                        Last updated on 03 Dec 2026.
                     
                 </div>
             

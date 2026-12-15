@@ -723,6 +723,20 @@ DynamoDB guarantees that the expiration delay will be less than 48 hours
 <p>In Alternator, the expiration delay is configurable - it can be set
 with the <code class="docutils literal notranslate"><span class="pre">--alternator-ttl-period-in-seconds</span></code> configuration option.
 The default is 24 hours.</p>
+<p>Like in DynamoDB, an item which has expired but was not deleted yet can
+still be read and written. Alternator deletes expired items in the
+background, without isolation from concurrent writes to them, so a write
+made while an item is being deleted may partly survive: usually, what
+the write wrote survives the deletion, but the item’s older attributes
+may be deleted. For example, a <code class="docutils literal notranslate"><span class="pre">PutItem</span></code> which replaces the expired item
+keeps its whole new item, but an <code class="docutils literal notranslate"><span class="pre">UpdateItem</span></code> may keep only the
+attributes it wrote. But a write made more than about a second after
+Alternator read the expired item, if Alternator deletes the item even
+later, may be deleted with it.
+An <code class="docutils literal notranslate"><span class="pre">UpdateItem</span></code> which needs to read the item to update it (e.g.,
+deleting elements from a set) also keeps the item’s expiration time, so
+if it was still expired, what remains of the item is deleted by the next
+expiration scan.</p>
 </section>
 <section id="scan-ordering">
 <h2>Scan ordering<a class="headerlink" href="#scan-ordering" title="Link to this heading">¶</a></h2>
@@ -1553,7 +1567,7 @@ This table option was added as a preview to DynamoDB in December 2024.
             
                 <div class="footer-bottom__last-updated">
                     
-                        Last updated on 06 Nov 2026.
+                        Last updated on 28 Nov 2026.
                     
                 </div>
             

@@ -403,15 +403,122 @@
 <script>
 window.addEventListener('load', function() {
     let swaggerUi = new SwaggerUi({
-        
+
         // Swagger UI treats relative URLs as children of the current page, even for .html pages.
         url: new URL("/manual/branch-2025.2/_static/api/api-doc/authorization_cache.json", window.location.href).href,
         dom_id: "swagger-ui-authorization_cache",
         docExpansion: "full",
         jsonEditor: false,
-        supportedSubmitMethods: [],
+        supportedSubmitMethods: [],  // Reference only: no API request execution.
         onComplete: function() {
+            const root = document.getElementById('swagger-ui-authorization_cache');
 
+            // Make overflowing tables keyboard-scrollable, including after a resize.
+            const tableObserver = new ResizeObserver(entries => {
+                entries.forEach(({ target }) => {
+                    if (target.scrollWidth > target.clientWidth) {
+                        target.tabIndex = 0;
+                        target.setAttribute('role', 'region');
+                    } else {
+                        target.removeAttribute('tabindex');
+                        target.removeAttribute('role');
+                    }
+                });
+            });
+            // Apply the theme's table frame after Swagger has rendered its tables.
+            root.querySelectorAll('table:not(.optionsWrapper)').forEach(table => {
+                if (table.closest('.table-wrapper') || !table.rows.length) {
+                    return;
+                }
+                const wrapper = document.createElement('div');
+                wrapper.className = 'table-wrapper';
+                const heading = table.caption || table.previousElementSibling;
+                wrapper.setAttribute('aria-label', (heading?.textContent.trim() || 'API reference') + ' table');
+                table.before(wrapper);
+                wrapper.append(table);
+                tableObserver.observe(wrapper);
+            });
+
+            // Show required flags and body examples without editable request fields.
+            root.querySelectorAll('table.parameters > tbody > tr').forEach(row => {
+                const label = row.cells[0]?.querySelector('label');
+                const valueCell = row.cells[1];
+                if (!label || !valueCell) {
+                    return;
+                }
+                if (row.cells[0].classList.contains('required')) {
+                    const marker = document.createElement('span');
+                    marker.className = 'swagger-required';
+                    marker.textContent = 'Required';
+                    label.after(marker);
+                }
+                // In read-only mode, Swagger still puts body examples in textareas.
+                valueCell.querySelectorAll('textarea.body-textarea:not([hidden])').forEach(field => {
+                    if (field.value) {
+                        let value = document.createElement('code');
+                        value.textContent = field.value;
+                        if (field.value.includes('\n')) {
+                            const block = document.createElement('pre');
+                            block.append(value);
+                            value = block;
+                        }
+                        field.after(value);
+                    }
+                    field.hidden = true;
+                });
+                if (!valueCell.children.length && valueCell.textContent.trim() === '(empty)') {
+                    valueCell.textContent = '';
+                }
+            });
+
+            // Show content types and allowed values as text; hidden controls still supply Swagger's examples.
+            root.querySelectorAll('select:not([hidden])').forEach(select => {
+                const options = Array.from(select.options).filter(option => option.value !== '' || option.text.trim());
+                const contentType = ['contentType', 'responseContentType', 'parameterContentType'].includes(select.name);
+                if (contentType && options.length === 1) {
+                    const value = document.createElement('code');
+                    value.textContent = options[0].text;
+                    select.after(value);
+                } else if (options.length) {
+                    const values = document.createElement('ul');
+                    values.className = 'swagger-allowed-values';
+                    values.setAttribute('role', 'list');
+                    options.forEach(option => {
+                        const item = document.createElement('li');
+                        const code = document.createElement('code');
+                        code.textContent = option.text.trim();
+                        item.append(code);
+                        values.append(item);
+                    });
+                    const expanded = options.length > 4;
+                    const wrapper = document.createElement(expanded ? 'details' : 'div');
+                    if (expanded) {
+                        const heading = document.createElement('summary');
+                        heading.className = 'swagger-values-heading';
+                        heading.textContent = 'View allowed values';
+                        const caret = document.createElement('i');
+                        caret.className = 'icon-chevron-down';
+                        caret.setAttribute('aria-hidden', 'true');
+                        heading.append(caret);
+                        wrapper.append(heading);
+                    }
+                    wrapper.append(values);
+                    select.after(wrapper);
+                }
+                select.hidden = true;
+            });
+
+            // Use plain captions where Swagger no longer has a visible control.
+            root.querySelectorAll('label[for]').forEach(label => {
+                if (!label.control || label.control.hidden) {
+                    const caption = document.createElement('span');
+                    caption.className = 'swagger-label';
+                    caption.textContent = label.textContent;
+                    label.replaceWith(caption);
+                }
+            });
+
+            // Use the API-specific footer class so the shared stylesheet hides it.
             document.querySelectorAll('#swagger-ui-authorization_cache .footer').forEach(function(element) {
                 element.className = 'swagger-footer';
             });
@@ -441,15 +548,122 @@ window.addEventListener('load', function() {
 <script>
 window.addEventListener('load', function() {
     let swaggerUi = new SwaggerUi({
-        
+
         // Swagger UI treats relative URLs as children of the current page, even for .html pages.
         url: new URL("/manual/branch-2025.2/_static/api/api-doc/cache_service.json", window.location.href).href,
         dom_id: "swagger-ui-cache_service",
         docExpansion: "full",
         jsonEditor: false,
-        supportedSubmitMethods: [],
+        supportedSubmitMethods: [],  // Reference only: no API request execution.
         onComplete: function() {
+            const root = document.getElementById('swagger-ui-cache_service');
 
+            // Make overflowing tables keyboard-scrollable, including after a resize.
+            const tableObserver = new ResizeObserver(entries => {
+                entries.forEach(({ target }) => {
+                    if (target.scrollWidth > target.clientWidth) {
+                        target.tabIndex = 0;
+                        target.setAttribute('role', 'region');
+                    } else {
+                        target.removeAttribute('tabindex');
+                        target.removeAttribute('role');
+                    }
+                });
+            });
+            // Apply the theme's table frame after Swagger has rendered its tables.
+            root.querySelectorAll('table:not(.optionsWrapper)').forEach(table => {
+                if (table.closest('.table-wrapper') || !table.rows.length) {
+                    return;
+                }
+                const wrapper = document.createElement('div');
+                wrapper.className = 'table-wrapper';
+                const heading = table.caption || table.previousElementSibling;
+                wrapper.setAttribute('aria-label', (heading?.textContent.trim() || 'API reference') + ' table');
+                table.before(wrapper);
+                wrapper.append(table);
+                tableObserver.observe(wrapper);
+            });
+
+            // Show required flags and body examples without editable request fields.
+            root.querySelectorAll('table.parameters > tbody > tr').forEach(row => {
+                const label = row.cells[0]?.querySelector('label');
+                const valueCell = row.cells[1];
+                if (!label || !valueCell) {
+                    return;
+                }
+                if (row.cells[0].classList.contains('required')) {
+                    const marker = document.createElement('span');
+                    marker.className = 'swagger-required';
+                    marker.textContent = 'Required';
+                    label.after(marker);
+                }
+                // In read-only mode, Swagger still puts body examples in textareas.
+                valueCell.querySelectorAll('textarea.body-textarea:not([hidden])').forEach(field => {
+                    if (field.value) {
+                        let value = document.createElement('code');
+                        value.textContent = field.value;
+                        if (field.value.includes('\n')) {
+                            const block = document.createElement('pre');
+                            block.append(value);
+                            value = block;
+                        }
+                        field.after(value);
+                    }
+                    field.hidden = true;
+                });
+                if (!valueCell.children.length && valueCell.textContent.trim() === '(empty)') {
+                    valueCell.textContent = '';
+                }
+            });
+
+            // Show content types and allowed values as text; hidden controls still supply Swagger's examples.
+            root.querySelectorAll('select:not([hidden])').forEach(select => {
+                const options = Array.from(select.options).filter(option => option.value !== '' || option.text.trim());
+                const contentType = ['contentType', 'responseContentType', 'parameterContentType'].includes(select.name);
+                if (contentType && options.length === 1) {
+                    const value = document.createElement('code');
+                    value.textContent = options[0].text;
+                    select.after(value);
+                } else if (options.length) {
+                    const values = document.createElement('ul');
+                    values.className = 'swagger-allowed-values';
+                    values.setAttribute('role', 'list');
+                    options.forEach(option => {
+                        const item = document.createElement('li');
+                        const code = document.createElement('code');
+                        code.textContent = option.text.trim();
+                        item.append(code);
+                        values.append(item);
+                    });
+                    const expanded = options.length > 4;
+                    const wrapper = document.createElement(expanded ? 'details' : 'div');
+                    if (expanded) {
+                        const heading = document.createElement('summary');
+                        heading.className = 'swagger-values-heading';
+                        heading.textContent = 'View allowed values';
+                        const caret = document.createElement('i');
+                        caret.className = 'icon-chevron-down';
+                        caret.setAttribute('aria-hidden', 'true');
+                        heading.append(caret);
+                        wrapper.append(heading);
+                    }
+                    wrapper.append(values);
+                    select.after(wrapper);
+                }
+                select.hidden = true;
+            });
+
+            // Use plain captions where Swagger no longer has a visible control.
+            root.querySelectorAll('label[for]').forEach(label => {
+                if (!label.control || label.control.hidden) {
+                    const caption = document.createElement('span');
+                    caption.className = 'swagger-label';
+                    caption.textContent = label.textContent;
+                    label.replaceWith(caption);
+                }
+            });
+
+            // Use the API-specific footer class so the shared stylesheet hides it.
             document.querySelectorAll('#swagger-ui-cache_service .footer').forEach(function(element) {
                 element.className = 'swagger-footer';
             });
@@ -479,15 +693,122 @@ window.addEventListener('load', function() {
 <script>
 window.addEventListener('load', function() {
     let swaggerUi = new SwaggerUi({
-        
+
         // Swagger UI treats relative URLs as children of the current page, even for .html pages.
         url: new URL("/manual/branch-2025.2/_static/api/api-doc/collectd.json", window.location.href).href,
         dom_id: "swagger-ui-collectd",
         docExpansion: "full",
         jsonEditor: false,
-        supportedSubmitMethods: [],
+        supportedSubmitMethods: [],  // Reference only: no API request execution.
         onComplete: function() {
+            const root = document.getElementById('swagger-ui-collectd');
 
+            // Make overflowing tables keyboard-scrollable, including after a resize.
+            const tableObserver = new ResizeObserver(entries => {
+                entries.forEach(({ target }) => {
+                    if (target.scrollWidth > target.clientWidth) {
+                        target.tabIndex = 0;
+                        target.setAttribute('role', 'region');
+                    } else {
+                        target.removeAttribute('tabindex');
+                        target.removeAttribute('role');
+                    }
+                });
+            });
+            // Apply the theme's table frame after Swagger has rendered its tables.
+            root.querySelectorAll('table:not(.optionsWrapper)').forEach(table => {
+                if (table.closest('.table-wrapper') || !table.rows.length) {
+                    return;
+                }
+                const wrapper = document.createElement('div');
+                wrapper.className = 'table-wrapper';
+                const heading = table.caption || table.previousElementSibling;
+                wrapper.setAttribute('aria-label', (heading?.textContent.trim() || 'API reference') + ' table');
+                table.before(wrapper);
+                wrapper.append(table);
+                tableObserver.observe(wrapper);
+            });
+
+            // Show required flags and body examples without editable request fields.
+            root.querySelectorAll('table.parameters > tbody > tr').forEach(row => {
+                const label = row.cells[0]?.querySelector('label');
+                const valueCell = row.cells[1];
+                if (!label || !valueCell) {
+                    return;
+                }
+                if (row.cells[0].classList.contains('required')) {
+                    const marker = document.createElement('span');
+                    marker.className = 'swagger-required';
+                    marker.textContent = 'Required';
+                    label.after(marker);
+                }
+                // In read-only mode, Swagger still puts body examples in textareas.
+                valueCell.querySelectorAll('textarea.body-textarea:not([hidden])').forEach(field => {
+                    if (field.value) {
+                        let value = document.createElement('code');
+                        value.textContent = field.value;
+                        if (field.value.includes('\n')) {
+                            const block = document.createElement('pre');
+                            block.append(value);
+                            value = block;
+                        }
+                        field.after(value);
+                    }
+                    field.hidden = true;
+                });
+                if (!valueCell.children.length && valueCell.textContent.trim() === '(empty)') {
+                    valueCell.textContent = '';
+                }
+            });
+
+            // Show content types and allowed values as text; hidden controls still supply Swagger's examples.
+            root.querySelectorAll('select:not([hidden])').forEach(select => {
+                const options = Array.from(select.options).filter(option => option.value !== '' || option.text.trim());
+                const contentType = ['contentType', 'responseContentType', 'parameterContentType'].includes(select.name);
+                if (contentType && options.length === 1) {
+                    const value = document.createElement('code');
+                    value.textContent = options[0].text;
+                    select.after(value);
+                } else if (options.length) {
+                    const values = document.createElement('ul');
+                    values.className = 'swagger-allowed-values';
+                    values.setAttribute('role', 'list');
+                    options.forEach(option => {
+                        const item = document.createElement('li');
+                        const code = document.createElement('code');
+                        code.textContent = option.text.trim();
+                        item.append(code);
+                        values.append(item);
+                    });
+                    const expanded = options.length > 4;
+                    const wrapper = document.createElement(expanded ? 'details' : 'div');
+                    if (expanded) {
+                        const heading = document.createElement('summary');
+                        heading.className = 'swagger-values-heading';
+                        heading.textContent = 'View allowed values';
+                        const caret = document.createElement('i');
+                        caret.className = 'icon-chevron-down';
+                        caret.setAttribute('aria-hidden', 'true');
+                        heading.append(caret);
+                        wrapper.append(heading);
+                    }
+                    wrapper.append(values);
+                    select.after(wrapper);
+                }
+                select.hidden = true;
+            });
+
+            // Use plain captions where Swagger no longer has a visible control.
+            root.querySelectorAll('label[for]').forEach(label => {
+                if (!label.control || label.control.hidden) {
+                    const caption = document.createElement('span');
+                    caption.className = 'swagger-label';
+                    caption.textContent = label.textContent;
+                    label.replaceWith(caption);
+                }
+            });
+
+            // Use the API-specific footer class so the shared stylesheet hides it.
             document.querySelectorAll('#swagger-ui-collectd .footer').forEach(function(element) {
                 element.className = 'swagger-footer';
             });
@@ -517,15 +838,122 @@ window.addEventListener('load', function() {
 <script>
 window.addEventListener('load', function() {
     let swaggerUi = new SwaggerUi({
-        
+
         // Swagger UI treats relative URLs as children of the current page, even for .html pages.
         url: new URL("/manual/branch-2025.2/_static/api/api-doc/column_family.json", window.location.href).href,
         dom_id: "swagger-ui-column_family",
         docExpansion: "full",
         jsonEditor: false,
-        supportedSubmitMethods: [],
+        supportedSubmitMethods: [],  // Reference only: no API request execution.
         onComplete: function() {
+            const root = document.getElementById('swagger-ui-column_family');
 
+            // Make overflowing tables keyboard-scrollable, including after a resize.
+            const tableObserver = new ResizeObserver(entries => {
+                entries.forEach(({ target }) => {
+                    if (target.scrollWidth > target.clientWidth) {
+                        target.tabIndex = 0;
+                        target.setAttribute('role', 'region');
+                    } else {
+                        target.removeAttribute('tabindex');
+                        target.removeAttribute('role');
+                    }
+                });
+            });
+            // Apply the theme's table frame after Swagger has rendered its tables.
+            root.querySelectorAll('table:not(.optionsWrapper)').forEach(table => {
+                if (table.closest('.table-wrapper') || !table.rows.length) {
+                    return;
+                }
+                const wrapper = document.createElement('div');
+                wrapper.className = 'table-wrapper';
+                const heading = table.caption || table.previousElementSibling;
+                wrapper.setAttribute('aria-label', (heading?.textContent.trim() || 'API reference') + ' table');
+                table.before(wrapper);
+                wrapper.append(table);
+                tableObserver.observe(wrapper);
+            });
+
+            // Show required flags and body examples without editable request fields.
+            root.querySelectorAll('table.parameters > tbody > tr').forEach(row => {
+                const label = row.cells[0]?.querySelector('label');
+                const valueCell = row.cells[1];
+                if (!label || !valueCell) {
+                    return;
+                }
+                if (row.cells[0].classList.contains('required')) {
+                    const marker = document.createElement('span');
+                    marker.className = 'swagger-required';
+                    marker.textContent = 'Required';
+                    label.after(marker);
+                }
+                // In read-only mode, Swagger still puts body examples in textareas.
+                valueCell.querySelectorAll('textarea.body-textarea:not([hidden])').forEach(field => {
+                    if (field.value) {
+                        let value = document.createElement('code');
+                        value.textContent = field.value;
+                        if (field.value.includes('\n')) {
+                            const block = document.createElement('pre');
+                            block.append(value);
+                            value = block;
+                        }
+                        field.after(value);
+                    }
+                    field.hidden = true;
+                });
+                if (!valueCell.children.length && valueCell.textContent.trim() === '(empty)') {
+                    valueCell.textContent = '';
+                }
+            });
+
+            // Show content types and allowed values as text; hidden controls still supply Swagger's examples.
+            root.querySelectorAll('select:not([hidden])').forEach(select => {
+                const options = Array.from(select.options).filter(option => option.value !== '' || option.text.trim());
+                const contentType = ['contentType', 'responseContentType', 'parameterContentType'].includes(select.name);
+                if (contentType && options.length === 1) {
+                    const value = document.createElement('code');
+                    value.textContent = options[0].text;
+                    select.after(value);
+                } else if (options.length) {
+                    const values = document.createElement('ul');
+                    values.className = 'swagger-allowed-values';
+                    values.setAttribute('role', 'list');
+                    options.forEach(option => {
+                        const item = document.createElement('li');
+                        const code = document.createElement('code');
+                        code.textContent = option.text.trim();
+                        item.append(code);
+                        values.append(item);
+                    });
+                    const expanded = options.length > 4;
+                    const wrapper = document.createElement(expanded ? 'details' : 'div');
+                    if (expanded) {
+                        const heading = document.createElement('summary');
+                        heading.className = 'swagger-values-heading';
+                        heading.textContent = 'View allowed values';
+                        const caret = document.createElement('i');
+                        caret.className = 'icon-chevron-down';
+                        caret.setAttribute('aria-hidden', 'true');
+                        heading.append(caret);
+                        wrapper.append(heading);
+                    }
+                    wrapper.append(values);
+                    select.after(wrapper);
+                }
+                select.hidden = true;
+            });
+
+            // Use plain captions where Swagger no longer has a visible control.
+            root.querySelectorAll('label[for]').forEach(label => {
+                if (!label.control || label.control.hidden) {
+                    const caption = document.createElement('span');
+                    caption.className = 'swagger-label';
+                    caption.textContent = label.textContent;
+                    label.replaceWith(caption);
+                }
+            });
+
+            // Use the API-specific footer class so the shared stylesheet hides it.
             document.querySelectorAll('#swagger-ui-column_family .footer').forEach(function(element) {
                 element.className = 'swagger-footer';
             });
@@ -555,15 +983,122 @@ window.addEventListener('load', function() {
 <script>
 window.addEventListener('load', function() {
     let swaggerUi = new SwaggerUi({
-        
+
         // Swagger UI treats relative URLs as children of the current page, even for .html pages.
         url: new URL("/manual/branch-2025.2/_static/api/api-doc/commitlog.json", window.location.href).href,
         dom_id: "swagger-ui-commitlog",
         docExpansion: "full",
         jsonEditor: false,
-        supportedSubmitMethods: [],
+        supportedSubmitMethods: [],  // Reference only: no API request execution.
         onComplete: function() {
+            const root = document.getElementById('swagger-ui-commitlog');
 
+            // Make overflowing tables keyboard-scrollable, including after a resize.
+            const tableObserver = new ResizeObserver(entries => {
+                entries.forEach(({ target }) => {
+                    if (target.scrollWidth > target.clientWidth) {
+                        target.tabIndex = 0;
+                        target.setAttribute('role', 'region');
+                    } else {
+                        target.removeAttribute('tabindex');
+                        target.removeAttribute('role');
+                    }
+                });
+            });
+            // Apply the theme's table frame after Swagger has rendered its tables.
+            root.querySelectorAll('table:not(.optionsWrapper)').forEach(table => {
+                if (table.closest('.table-wrapper') || !table.rows.length) {
+                    return;
+                }
+                const wrapper = document.createElement('div');
+                wrapper.className = 'table-wrapper';
+                const heading = table.caption || table.previousElementSibling;
+                wrapper.setAttribute('aria-label', (heading?.textContent.trim() || 'API reference') + ' table');
+                table.before(wrapper);
+                wrapper.append(table);
+                tableObserver.observe(wrapper);
+            });
+
+            // Show required flags and body examples without editable request fields.
+            root.querySelectorAll('table.parameters > tbody > tr').forEach(row => {
+                const label = row.cells[0]?.querySelector('label');
+                const valueCell = row.cells[1];
+                if (!label || !valueCell) {
+                    return;
+                }
+                if (row.cells[0].classList.contains('required')) {
+                    const marker = document.createElement('span');
+                    marker.className = 'swagger-required';
+                    marker.textContent = 'Required';
+                    label.after(marker);
+                }
+                // In read-only mode, Swagger still puts body examples in textareas.
+                valueCell.querySelectorAll('textarea.body-textarea:not([hidden])').forEach(field => {
+                    if (field.value) {
+                        let value = document.createElement('code');
+                        value.textContent = field.value;
+                        if (field.value.includes('\n')) {
+                            const block = document.createElement('pre');
+                            block.append(value);
+                            value = block;
+                        }
+                        field.after(value);
+                    }
+                    field.hidden = true;
+                });
+                if (!valueCell.children.length && valueCell.textContent.trim() === '(empty)') {
+                    valueCell.textContent = '';
+                }
+            });
+
+            // Show content types and allowed values as text; hidden controls still supply Swagger's examples.
+            root.querySelectorAll('select:not([hidden])').forEach(select => {
+                const options = Array.from(select.options).filter(option => option.value !== '' || option.text.trim());
+                const contentType = ['contentType', 'responseContentType', 'parameterContentType'].includes(select.name);
+                if (contentType && options.length === 1) {
+                    const value = document.createElement('code');
+                    value.textContent = options[0].text;
+                    select.after(value);
+                } else if (options.length) {
+                    const values = document.createElement('ul');
+                    values.className = 'swagger-allowed-values';
+                    values.setAttribute('role', 'list');
+                    options.forEach(option => {
+                        const item = document.createElement('li');
+                        const code = document.createElement('code');
+                        code.textContent = option.text.trim();
+                        item.append(code);
+                        values.append(item);
+                    });
+                    const expanded = options.length > 4;
+                    const wrapper = document.createElement(expanded ? 'details' : 'div');
+                    if (expanded) {
+                        const heading = document.createElement('summary');
+                        heading.className = 'swagger-values-heading';
+                        heading.textContent = 'View allowed values';
+                        const caret = document.createElement('i');
+                        caret.className = 'icon-chevron-down';
+                        caret.setAttribute('aria-hidden', 'true');
+                        heading.append(caret);
+                        wrapper.append(heading);
+                    }
+                    wrapper.append(values);
+                    select.after(wrapper);
+                }
+                select.hidden = true;
+            });
+
+            // Use plain captions where Swagger no longer has a visible control.
+            root.querySelectorAll('label[for]').forEach(label => {
+                if (!label.control || label.control.hidden) {
+                    const caption = document.createElement('span');
+                    caption.className = 'swagger-label';
+                    caption.textContent = label.textContent;
+                    label.replaceWith(caption);
+                }
+            });
+
+            // Use the API-specific footer class so the shared stylesheet hides it.
             document.querySelectorAll('#swagger-ui-commitlog .footer').forEach(function(element) {
                 element.className = 'swagger-footer';
             });
@@ -593,15 +1128,122 @@ window.addEventListener('load', function() {
 <script>
 window.addEventListener('load', function() {
     let swaggerUi = new SwaggerUi({
-        
+
         // Swagger UI treats relative URLs as children of the current page, even for .html pages.
         url: new URL("/manual/branch-2025.2/_static/api/api-doc/compaction_manager.json", window.location.href).href,
         dom_id: "swagger-ui-compaction_manager",
         docExpansion: "full",
         jsonEditor: false,
-        supportedSubmitMethods: [],
+        supportedSubmitMethods: [],  // Reference only: no API request execution.
         onComplete: function() {
+            const root = document.getElementById('swagger-ui-compaction_manager');
 
+            // Make overflowing tables keyboard-scrollable, including after a resize.
+            const tableObserver = new ResizeObserver(entries => {
+                entries.forEach(({ target }) => {
+                    if (target.scrollWidth > target.clientWidth) {
+                        target.tabIndex = 0;
+                        target.setAttribute('role', 'region');
+                    } else {
+                        target.removeAttribute('tabindex');
+                        target.removeAttribute('role');
+                    }
+                });
+            });
+            // Apply the theme's table frame after Swagger has rendered its tables.
+            root.querySelectorAll('table:not(.optionsWrapper)').forEach(table => {
+                if (table.closest('.table-wrapper') || !table.rows.length) {
+                    return;
+                }
+                const wrapper = document.createElement('div');
+                wrapper.className = 'table-wrapper';
+                const heading = table.caption || table.previousElementSibling;
+                wrapper.setAttribute('aria-label', (heading?.textContent.trim() || 'API reference') + ' table');
+                table.before(wrapper);
+                wrapper.append(table);
+                tableObserver.observe(wrapper);
+            });
+
+            // Show required flags and body examples without editable request fields.
+            root.querySelectorAll('table.parameters > tbody > tr').forEach(row => {
+                const label = row.cells[0]?.querySelector('label');
+                const valueCell = row.cells[1];
+                if (!label || !valueCell) {
+                    return;
+                }
+                if (row.cells[0].classList.contains('required')) {
+                    const marker = document.createElement('span');
+                    marker.className = 'swagger-required';
+                    marker.textContent = 'Required';
+                    label.after(marker);
+                }
+                // In read-only mode, Swagger still puts body examples in textareas.
+                valueCell.querySelectorAll('textarea.body-textarea:not([hidden])').forEach(field => {
+                    if (field.value) {
+                        let value = document.createElement('code');
+                        value.textContent = field.value;
+                        if (field.value.includes('\n')) {
+                            const block = document.createElement('pre');
+                            block.append(value);
+                            value = block;
+                        }
+                        field.after(value);
+                    }
+                    field.hidden = true;
+                });
+                if (!valueCell.children.length && valueCell.textContent.trim() === '(empty)') {
+                    valueCell.textContent = '';
+                }
+            });
+
+            // Show content types and allowed values as text; hidden controls still supply Swagger's examples.
+            root.querySelectorAll('select:not([hidden])').forEach(select => {
+                const options = Array.from(select.options).filter(option => option.value !== '' || option.text.trim());
+                const contentType = ['contentType', 'responseContentType', 'parameterContentType'].includes(select.name);
+                if (contentType && options.length === 1) {
+                    const value = document.createElement('code');
+                    value.textContent = options[0].text;
+                    select.after(value);
+                } else if (options.length) {
+                    const values = document.createElement('ul');
+                    values.className = 'swagger-allowed-values';
+                    values.setAttribute('role', 'list');
+                    options.forEach(option => {
+                        const item = document.createElement('li');
+                        const code = document.createElement('code');
+                        code.textContent = option.text.trim();
+                        item.append(code);
+                        values.append(item);
+                    });
+                    const expanded = options.length > 4;
+                    const wrapper = document.createElement(expanded ? 'details' : 'div');
+                    if (expanded) {
+                        const heading = document.createElement('summary');
+                        heading.className = 'swagger-values-heading';
+                        heading.textContent = 'View allowed values';
+                        const caret = document.createElement('i');
+                        caret.className = 'icon-chevron-down';
+                        caret.setAttribute('aria-hidden', 'true');
+                        heading.append(caret);
+                        wrapper.append(heading);
+                    }
+                    wrapper.append(values);
+                    select.after(wrapper);
+                }
+                select.hidden = true;
+            });
+
+            // Use plain captions where Swagger no longer has a visible control.
+            root.querySelectorAll('label[for]').forEach(label => {
+                if (!label.control || label.control.hidden) {
+                    const caption = document.createElement('span');
+                    caption.className = 'swagger-label';
+                    caption.textContent = label.textContent;
+                    label.replaceWith(caption);
+                }
+            });
+
+            // Use the API-specific footer class so the shared stylesheet hides it.
             document.querySelectorAll('#swagger-ui-compaction_manager .footer').forEach(function(element) {
                 element.className = 'swagger-footer';
             });
@@ -631,15 +1273,122 @@ window.addEventListener('load', function() {
 <script>
 window.addEventListener('load', function() {
     let swaggerUi = new SwaggerUi({
-        
+
         // Swagger UI treats relative URLs as children of the current page, even for .html pages.
         url: new URL("/manual/branch-2025.2/_static/api/api-doc/endpoint_snitch_info.json", window.location.href).href,
         dom_id: "swagger-ui-endpoint_snitch_info",
         docExpansion: "full",
         jsonEditor: false,
-        supportedSubmitMethods: [],
+        supportedSubmitMethods: [],  // Reference only: no API request execution.
         onComplete: function() {
+            const root = document.getElementById('swagger-ui-endpoint_snitch_info');
 
+            // Make overflowing tables keyboard-scrollable, including after a resize.
+            const tableObserver = new ResizeObserver(entries => {
+                entries.forEach(({ target }) => {
+                    if (target.scrollWidth > target.clientWidth) {
+                        target.tabIndex = 0;
+                        target.setAttribute('role', 'region');
+                    } else {
+                        target.removeAttribute('tabindex');
+                        target.removeAttribute('role');
+                    }
+                });
+            });
+            // Apply the theme's table frame after Swagger has rendered its tables.
+            root.querySelectorAll('table:not(.optionsWrapper)').forEach(table => {
+                if (table.closest('.table-wrapper') || !table.rows.length) {
+                    return;
+                }
+                const wrapper = document.createElement('div');
+                wrapper.className = 'table-wrapper';
+                const heading = table.caption || table.previousElementSibling;
+                wrapper.setAttribute('aria-label', (heading?.textContent.trim() || 'API reference') + ' table');
+                table.before(wrapper);
+                wrapper.append(table);
+                tableObserver.observe(wrapper);
+            });
+
+            // Show required flags and body examples without editable request fields.
+            root.querySelectorAll('table.parameters > tbody > tr').forEach(row => {
+                const label = row.cells[0]?.querySelector('label');
+                const valueCell = row.cells[1];
+                if (!label || !valueCell) {
+                    return;
+                }
+                if (row.cells[0].classList.contains('required')) {
+                    const marker = document.createElement('span');
+                    marker.className = 'swagger-required';
+                    marker.textContent = 'Required';
+                    label.after(marker);
+                }
+                // In read-only mode, Swagger still puts body examples in textareas.
+                valueCell.querySelectorAll('textarea.body-textarea:not([hidden])').forEach(field => {
+                    if (field.value) {
+                        let value = document.createElement('code');
+                        value.textContent = field.value;
+                        if (field.value.includes('\n')) {
+                            const block = document.createElement('pre');
+                            block.append(value);
+                            value = block;
+                        }
+                        field.after(value);
+                    }
+                    field.hidden = true;
+                });
+                if (!valueCell.children.length && valueCell.textContent.trim() === '(empty)') {
+                    valueCell.textContent = '';
+                }
+            });
+
+            // Show content types and allowed values as text; hidden controls still supply Swagger's examples.
+            root.querySelectorAll('select:not([hidden])').forEach(select => {
+                const options = Array.from(select.options).filter(option => option.value !== '' || option.text.trim());
+                const contentType = ['contentType', 'responseContentType', 'parameterContentType'].includes(select.name);
+                if (contentType && options.length === 1) {
+                    const value = document.createElement('code');
+                    value.textContent = options[0].text;
+                    select.after(value);
+                } else if (options.length) {
+                    const values = document.createElement('ul');
+                    values.className = 'swagger-allowed-values';
+                    values.setAttribute('role', 'list');
+                    options.forEach(option => {
+                        const item = document.createElement('li');
+                        const code = document.createElement('code');
+                        code.textContent = option.text.trim();
+                        item.append(code);
+                        values.append(item);
+                    });
+                    const expanded = options.length > 4;
+                    const wrapper = document.createElement(expanded ? 'details' : 'div');
+                    if (expanded) {
+                        const heading = document.createElement('summary');
+                        heading.className = 'swagger-values-heading';
+                        heading.textContent = 'View allowed values';
+                        const caret = document.createElement('i');
+                        caret.className = 'icon-chevron-down';
+                        caret.setAttribute('aria-hidden', 'true');
+                        heading.append(caret);
+                        wrapper.append(heading);
+                    }
+                    wrapper.append(values);
+                    select.after(wrapper);
+                }
+                select.hidden = true;
+            });
+
+            // Use plain captions where Swagger no longer has a visible control.
+            root.querySelectorAll('label[for]').forEach(label => {
+                if (!label.control || label.control.hidden) {
+                    const caption = document.createElement('span');
+                    caption.className = 'swagger-label';
+                    caption.textContent = label.textContent;
+                    label.replaceWith(caption);
+                }
+            });
+
+            // Use the API-specific footer class so the shared stylesheet hides it.
             document.querySelectorAll('#swagger-ui-endpoint_snitch_info .footer').forEach(function(element) {
                 element.className = 'swagger-footer';
             });
@@ -669,15 +1418,122 @@ window.addEventListener('load', function() {
 <script>
 window.addEventListener('load', function() {
     let swaggerUi = new SwaggerUi({
-        
+
         // Swagger UI treats relative URLs as children of the current page, even for .html pages.
         url: new URL("/manual/branch-2025.2/_static/api/api-doc/error_injection.json", window.location.href).href,
         dom_id: "swagger-ui-error_injection",
         docExpansion: "full",
         jsonEditor: false,
-        supportedSubmitMethods: [],
+        supportedSubmitMethods: [],  // Reference only: no API request execution.
         onComplete: function() {
+            const root = document.getElementById('swagger-ui-error_injection');
 
+            // Make overflowing tables keyboard-scrollable, including after a resize.
+            const tableObserver = new ResizeObserver(entries => {
+                entries.forEach(({ target }) => {
+                    if (target.scrollWidth > target.clientWidth) {
+                        target.tabIndex = 0;
+                        target.setAttribute('role', 'region');
+                    } else {
+                        target.removeAttribute('tabindex');
+                        target.removeAttribute('role');
+                    }
+                });
+            });
+            // Apply the theme's table frame after Swagger has rendered its tables.
+            root.querySelectorAll('table:not(.optionsWrapper)').forEach(table => {
+                if (table.closest('.table-wrapper') || !table.rows.length) {
+                    return;
+                }
+                const wrapper = document.createElement('div');
+                wrapper.className = 'table-wrapper';
+                const heading = table.caption || table.previousElementSibling;
+                wrapper.setAttribute('aria-label', (heading?.textContent.trim() || 'API reference') + ' table');
+                table.before(wrapper);
+                wrapper.append(table);
+                tableObserver.observe(wrapper);
+            });
+
+            // Show required flags and body examples without editable request fields.
+            root.querySelectorAll('table.parameters > tbody > tr').forEach(row => {
+                const label = row.cells[0]?.querySelector('label');
+                const valueCell = row.cells[1];
+                if (!label || !valueCell) {
+                    return;
+                }
+                if (row.cells[0].classList.contains('required')) {
+                    const marker = document.createElement('span');
+                    marker.className = 'swagger-required';
+                    marker.textContent = 'Required';
+                    label.after(marker);
+                }
+                // In read-only mode, Swagger still puts body examples in textareas.
+                valueCell.querySelectorAll('textarea.body-textarea:not([hidden])').forEach(field => {
+                    if (field.value) {
+                        let value = document.createElement('code');
+                        value.textContent = field.value;
+                        if (field.value.includes('\n')) {
+                            const block = document.createElement('pre');
+                            block.append(value);
+                            value = block;
+                        }
+                        field.after(value);
+                    }
+                    field.hidden = true;
+                });
+                if (!valueCell.children.length && valueCell.textContent.trim() === '(empty)') {
+                    valueCell.textContent = '';
+                }
+            });
+
+            // Show content types and allowed values as text; hidden controls still supply Swagger's examples.
+            root.querySelectorAll('select:not([hidden])').forEach(select => {
+                const options = Array.from(select.options).filter(option => option.value !== '' || option.text.trim());
+                const contentType = ['contentType', 'responseContentType', 'parameterContentType'].includes(select.name);
+                if (contentType && options.length === 1) {
+                    const value = document.createElement('code');
+                    value.textContent = options[0].text;
+                    select.after(value);
+                } else if (options.length) {
+                    const values = document.createElement('ul');
+                    values.className = 'swagger-allowed-values';
+                    values.setAttribute('role', 'list');
+                    options.forEach(option => {
+                        const item = document.createElement('li');
+                        const code = document.createElement('code');
+                        code.textContent = option.text.trim();
+                        item.append(code);
+                        values.append(item);
+                    });
+                    const expanded = options.length > 4;
+                    const wrapper = document.createElement(expanded ? 'details' : 'div');
+                    if (expanded) {
+                        const heading = document.createElement('summary');
+                        heading.className = 'swagger-values-heading';
+                        heading.textContent = 'View allowed values';
+                        const caret = document.createElement('i');
+                        caret.className = 'icon-chevron-down';
+                        caret.setAttribute('aria-hidden', 'true');
+                        heading.append(caret);
+                        wrapper.append(heading);
+                    }
+                    wrapper.append(values);
+                    select.after(wrapper);
+                }
+                select.hidden = true;
+            });
+
+            // Use plain captions where Swagger no longer has a visible control.
+            root.querySelectorAll('label[for]').forEach(label => {
+                if (!label.control || label.control.hidden) {
+                    const caption = document.createElement('span');
+                    caption.className = 'swagger-label';
+                    caption.textContent = label.textContent;
+                    label.replaceWith(caption);
+                }
+            });
+
+            // Use the API-specific footer class so the shared stylesheet hides it.
             document.querySelectorAll('#swagger-ui-error_injection .footer').forEach(function(element) {
                 element.className = 'swagger-footer';
             });
@@ -707,15 +1563,122 @@ window.addEventListener('load', function() {
 <script>
 window.addEventListener('load', function() {
     let swaggerUi = new SwaggerUi({
-        
+
         // Swagger UI treats relative URLs as children of the current page, even for .html pages.
         url: new URL("/manual/branch-2025.2/_static/api/api-doc/failure_detector.json", window.location.href).href,
         dom_id: "swagger-ui-failure_detector",
         docExpansion: "full",
         jsonEditor: false,
-        supportedSubmitMethods: [],
+        supportedSubmitMethods: [],  // Reference only: no API request execution.
         onComplete: function() {
+            const root = document.getElementById('swagger-ui-failure_detector');
 
+            // Make overflowing tables keyboard-scrollable, including after a resize.
+            const tableObserver = new ResizeObserver(entries => {
+                entries.forEach(({ target }) => {
+                    if (target.scrollWidth > target.clientWidth) {
+                        target.tabIndex = 0;
+                        target.setAttribute('role', 'region');
+                    } else {
+                        target.removeAttribute('tabindex');
+                        target.removeAttribute('role');
+                    }
+                });
+            });
+            // Apply the theme's table frame after Swagger has rendered its tables.
+            root.querySelectorAll('table:not(.optionsWrapper)').forEach(table => {
+                if (table.closest('.table-wrapper') || !table.rows.length) {
+                    return;
+                }
+                const wrapper = document.createElement('div');
+                wrapper.className = 'table-wrapper';
+                const heading = table.caption || table.previousElementSibling;
+                wrapper.setAttribute('aria-label', (heading?.textContent.trim() || 'API reference') + ' table');
+                table.before(wrapper);
+                wrapper.append(table);
+                tableObserver.observe(wrapper);
+            });
+
+            // Show required flags and body examples without editable request fields.
+            root.querySelectorAll('table.parameters > tbody > tr').forEach(row => {
+                const label = row.cells[0]?.querySelector('label');
+                const valueCell = row.cells[1];
+                if (!label || !valueCell) {
+                    return;
+                }
+                if (row.cells[0].classList.contains('required')) {
+                    const marker = document.createElement('span');
+                    marker.className = 'swagger-required';
+                    marker.textContent = 'Required';
+                    label.after(marker);
+                }
+                // In read-only mode, Swagger still puts body examples in textareas.
+                valueCell.querySelectorAll('textarea.body-textarea:not([hidden])').forEach(field => {
+                    if (field.value) {
+                        let value = document.createElement('code');
+                        value.textContent = field.value;
+                        if (field.value.includes('\n')) {
+                            const block = document.createElement('pre');
+                            block.append(value);
+                            value = block;
+                        }
+                        field.after(value);
+                    }
+                    field.hidden = true;
+                });
+                if (!valueCell.children.length && valueCell.textContent.trim() === '(empty)') {
+                    valueCell.textContent = '';
+                }
+            });
+
+            // Show content types and allowed values as text; hidden controls still supply Swagger's examples.
+            root.querySelectorAll('select:not([hidden])').forEach(select => {
+                const options = Array.from(select.options).filter(option => option.value !== '' || option.text.trim());
+                const contentType = ['contentType', 'responseContentType', 'parameterContentType'].includes(select.name);
+                if (contentType && options.length === 1) {
+                    const value = document.createElement('code');
+                    value.textContent = options[0].text;
+                    select.after(value);
+                } else if (options.length) {
+                    const values = document.createElement('ul');
+                    values.className = 'swagger-allowed-values';
+                    values.setAttribute('role', 'list');
+                    options.forEach(option => {
+                        const item = document.createElement('li');
+                        const code = document.createElement('code');
+                        code.textContent = option.text.trim();
+                        item.append(code);
+                        values.append(item);
+                    });
+                    const expanded = options.length > 4;
+                    const wrapper = document.createElement(expanded ? 'details' : 'div');
+                    if (expanded) {
+                        const heading = document.createElement('summary');
+                        heading.className = 'swagger-values-heading';
+                        heading.textContent = 'View allowed values';
+                        const caret = document.createElement('i');
+                        caret.className = 'icon-chevron-down';
+                        caret.setAttribute('aria-hidden', 'true');
+                        heading.append(caret);
+                        wrapper.append(heading);
+                    }
+                    wrapper.append(values);
+                    select.after(wrapper);
+                }
+                select.hidden = true;
+            });
+
+            // Use plain captions where Swagger no longer has a visible control.
+            root.querySelectorAll('label[for]').forEach(label => {
+                if (!label.control || label.control.hidden) {
+                    const caption = document.createElement('span');
+                    caption.className = 'swagger-label';
+                    caption.textContent = label.textContent;
+                    label.replaceWith(caption);
+                }
+            });
+
+            // Use the API-specific footer class so the shared stylesheet hides it.
             document.querySelectorAll('#swagger-ui-failure_detector .footer').forEach(function(element) {
                 element.className = 'swagger-footer';
             });
@@ -745,15 +1708,122 @@ window.addEventListener('load', function() {
 <script>
 window.addEventListener('load', function() {
     let swaggerUi = new SwaggerUi({
-        
+
         // Swagger UI treats relative URLs as children of the current page, even for .html pages.
         url: new URL("/manual/branch-2025.2/_static/api/api-doc/gossiper.json", window.location.href).href,
         dom_id: "swagger-ui-gossiper",
         docExpansion: "full",
         jsonEditor: false,
-        supportedSubmitMethods: [],
+        supportedSubmitMethods: [],  // Reference only: no API request execution.
         onComplete: function() {
+            const root = document.getElementById('swagger-ui-gossiper');
 
+            // Make overflowing tables keyboard-scrollable, including after a resize.
+            const tableObserver = new ResizeObserver(entries => {
+                entries.forEach(({ target }) => {
+                    if (target.scrollWidth > target.clientWidth) {
+                        target.tabIndex = 0;
+                        target.setAttribute('role', 'region');
+                    } else {
+                        target.removeAttribute('tabindex');
+                        target.removeAttribute('role');
+                    }
+                });
+            });
+            // Apply the theme's table frame after Swagger has rendered its tables.
+            root.querySelectorAll('table:not(.optionsWrapper)').forEach(table => {
+                if (table.closest('.table-wrapper') || !table.rows.length) {
+                    return;
+                }
+                const wrapper = document.createElement('div');
+                wrapper.className = 'table-wrapper';
+                const heading = table.caption || table.previousElementSibling;
+                wrapper.setAttribute('aria-label', (heading?.textContent.trim() || 'API reference') + ' table');
+                table.before(wrapper);
+                wrapper.append(table);
+                tableObserver.observe(wrapper);
+            });
+
+            // Show required flags and body examples without editable request fields.
+            root.querySelectorAll('table.parameters > tbody > tr').forEach(row => {
+                const label = row.cells[0]?.querySelector('label');
+                const valueCell = row.cells[1];
+                if (!label || !valueCell) {
+                    return;
+                }
+                if (row.cells[0].classList.contains('required')) {
+                    const marker = document.createElement('span');
+                    marker.className = 'swagger-required';
+                    marker.textContent = 'Required';
+                    label.after(marker);
+                }
+                // In read-only mode, Swagger still puts body examples in textareas.
+                valueCell.querySelectorAll('textarea.body-textarea:not([hidden])').forEach(field => {
+                    if (field.value) {
+                        let value = document.createElement('code');
+                        value.textContent = field.value;
+                        if (field.value.includes('\n')) {
+                            const block = document.createElement('pre');
+                            block.append(value);
+                            value = block;
+                        }
+                        field.after(value);
+                    }
+                    field.hidden = true;
+                });
+                if (!valueCell.children.length && valueCell.textContent.trim() === '(empty)') {
+                    valueCell.textContent = '';
+                }
+            });
+
+            // Show content types and allowed values as text; hidden controls still supply Swagger's examples.
+            root.querySelectorAll('select:not([hidden])').forEach(select => {
+                const options = Array.from(select.options).filter(option => option.value !== '' || option.text.trim());
+                const contentType = ['contentType', 'responseContentType', 'parameterContentType'].includes(select.name);
+                if (contentType && options.length === 1) {
+                    const value = document.createElement('code');
+                    value.textContent = options[0].text;
+                    select.after(value);
+                } else if (options.length) {
+                    const values = document.createElement('ul');
+                    values.className = 'swagger-allowed-values';
+                    values.setAttribute('role', 'list');
+                    options.forEach(option => {
+                        const item = document.createElement('li');
+                        const code = document.createElement('code');
+                        code.textContent = option.text.trim();
+                        item.append(code);
+                        values.append(item);
+                    });
+                    const expanded = options.length > 4;
+                    const wrapper = document.createElement(expanded ? 'details' : 'div');
+                    if (expanded) {
+                        const heading = document.createElement('summary');
+                        heading.className = 'swagger-values-heading';
+                        heading.textContent = 'View allowed values';
+                        const caret = document.createElement('i');
+                        caret.className = 'icon-chevron-down';
+                        caret.setAttribute('aria-hidden', 'true');
+                        heading.append(caret);
+                        wrapper.append(heading);
+                    }
+                    wrapper.append(values);
+                    select.after(wrapper);
+                }
+                select.hidden = true;
+            });
+
+            // Use plain captions where Swagger no longer has a visible control.
+            root.querySelectorAll('label[for]').forEach(label => {
+                if (!label.control || label.control.hidden) {
+                    const caption = document.createElement('span');
+                    caption.className = 'swagger-label';
+                    caption.textContent = label.textContent;
+                    label.replaceWith(caption);
+                }
+            });
+
+            // Use the API-specific footer class so the shared stylesheet hides it.
             document.querySelectorAll('#swagger-ui-gossiper .footer').forEach(function(element) {
                 element.className = 'swagger-footer';
             });
@@ -783,15 +1853,122 @@ window.addEventListener('load', function() {
 <script>
 window.addEventListener('load', function() {
     let swaggerUi = new SwaggerUi({
-        
+
         // Swagger UI treats relative URLs as children of the current page, even for .html pages.
         url: new URL("/manual/branch-2025.2/_static/api/api-doc/hinted_handoff.json", window.location.href).href,
         dom_id: "swagger-ui-hinted_handoff",
         docExpansion: "full",
         jsonEditor: false,
-        supportedSubmitMethods: [],
+        supportedSubmitMethods: [],  // Reference only: no API request execution.
         onComplete: function() {
+            const root = document.getElementById('swagger-ui-hinted_handoff');
 
+            // Make overflowing tables keyboard-scrollable, including after a resize.
+            const tableObserver = new ResizeObserver(entries => {
+                entries.forEach(({ target }) => {
+                    if (target.scrollWidth > target.clientWidth) {
+                        target.tabIndex = 0;
+                        target.setAttribute('role', 'region');
+                    } else {
+                        target.removeAttribute('tabindex');
+                        target.removeAttribute('role');
+                    }
+                });
+            });
+            // Apply the theme's table frame after Swagger has rendered its tables.
+            root.querySelectorAll('table:not(.optionsWrapper)').forEach(table => {
+                if (table.closest('.table-wrapper') || !table.rows.length) {
+                    return;
+                }
+                const wrapper = document.createElement('div');
+                wrapper.className = 'table-wrapper';
+                const heading = table.caption || table.previousElementSibling;
+                wrapper.setAttribute('aria-label', (heading?.textContent.trim() || 'API reference') + ' table');
+                table.before(wrapper);
+                wrapper.append(table);
+                tableObserver.observe(wrapper);
+            });
+
+            // Show required flags and body examples without editable request fields.
+            root.querySelectorAll('table.parameters > tbody > tr').forEach(row => {
+                const label = row.cells[0]?.querySelector('label');
+                const valueCell = row.cells[1];
+                if (!label || !valueCell) {
+                    return;
+                }
+                if (row.cells[0].classList.contains('required')) {
+                    const marker = document.createElement('span');
+                    marker.className = 'swagger-required';
+                    marker.textContent = 'Required';
+                    label.after(marker);
+                }
+                // In read-only mode, Swagger still puts body examples in textareas.
+                valueCell.querySelectorAll('textarea.body-textarea:not([hidden])').forEach(field => {
+                    if (field.value) {
+                        let value = document.createElement('code');
+                        value.textContent = field.value;
+                        if (field.value.includes('\n')) {
+                            const block = document.createElement('pre');
+                            block.append(value);
+                            value = block;
+                        }
+                        field.after(value);
+                    }
+                    field.hidden = true;
+                });
+                if (!valueCell.children.length && valueCell.textContent.trim() === '(empty)') {
+                    valueCell.textContent = '';
+                }
+            });
+
+            // Show content types and allowed values as text; hidden controls still supply Swagger's examples.
+            root.querySelectorAll('select:not([hidden])').forEach(select => {
+                const options = Array.from(select.options).filter(option => option.value !== '' || option.text.trim());
+                const contentType = ['contentType', 'responseContentType', 'parameterContentType'].includes(select.name);
+                if (contentType && options.length === 1) {
+                    const value = document.createElement('code');
+                    value.textContent = options[0].text;
+                    select.after(value);
+                } else if (options.length) {
+                    const values = document.createElement('ul');
+                    values.className = 'swagger-allowed-values';
+                    values.setAttribute('role', 'list');
+                    options.forEach(option => {
+                        const item = document.createElement('li');
+                        const code = document.createElement('code');
+                        code.textContent = option.text.trim();
+                        item.append(code);
+                        values.append(item);
+                    });
+                    const expanded = options.length > 4;
+                    const wrapper = document.createElement(expanded ? 'details' : 'div');
+                    if (expanded) {
+                        const heading = document.createElement('summary');
+                        heading.className = 'swagger-values-heading';
+                        heading.textContent = 'View allowed values';
+                        const caret = document.createElement('i');
+                        caret.className = 'icon-chevron-down';
+                        caret.setAttribute('aria-hidden', 'true');
+                        heading.append(caret);
+                        wrapper.append(heading);
+                    }
+                    wrapper.append(values);
+                    select.after(wrapper);
+                }
+                select.hidden = true;
+            });
+
+            // Use plain captions where Swagger no longer has a visible control.
+            root.querySelectorAll('label[for]').forEach(label => {
+                if (!label.control || label.control.hidden) {
+                    const caption = document.createElement('span');
+                    caption.className = 'swagger-label';
+                    caption.textContent = label.textContent;
+                    label.replaceWith(caption);
+                }
+            });
+
+            // Use the API-specific footer class so the shared stylesheet hides it.
             document.querySelectorAll('#swagger-ui-hinted_handoff .footer').forEach(function(element) {
                 element.className = 'swagger-footer';
             });
@@ -821,15 +1998,122 @@ window.addEventListener('load', function() {
 <script>
 window.addEventListener('load', function() {
     let swaggerUi = new SwaggerUi({
-        
+
         // Swagger UI treats relative URLs as children of the current page, even for .html pages.
         url: new URL("/manual/branch-2025.2/_static/api/api-doc/lsa.json", window.location.href).href,
         dom_id: "swagger-ui-lsa",
         docExpansion: "full",
         jsonEditor: false,
-        supportedSubmitMethods: [],
+        supportedSubmitMethods: [],  // Reference only: no API request execution.
         onComplete: function() {
+            const root = document.getElementById('swagger-ui-lsa');
 
+            // Make overflowing tables keyboard-scrollable, including after a resize.
+            const tableObserver = new ResizeObserver(entries => {
+                entries.forEach(({ target }) => {
+                    if (target.scrollWidth > target.clientWidth) {
+                        target.tabIndex = 0;
+                        target.setAttribute('role', 'region');
+                    } else {
+                        target.removeAttribute('tabindex');
+                        target.removeAttribute('role');
+                    }
+                });
+            });
+            // Apply the theme's table frame after Swagger has rendered its tables.
+            root.querySelectorAll('table:not(.optionsWrapper)').forEach(table => {
+                if (table.closest('.table-wrapper') || !table.rows.length) {
+                    return;
+                }
+                const wrapper = document.createElement('div');
+                wrapper.className = 'table-wrapper';
+                const heading = table.caption || table.previousElementSibling;
+                wrapper.setAttribute('aria-label', (heading?.textContent.trim() || 'API reference') + ' table');
+                table.before(wrapper);
+                wrapper.append(table);
+                tableObserver.observe(wrapper);
+            });
+
+            // Show required flags and body examples without editable request fields.
+            root.querySelectorAll('table.parameters > tbody > tr').forEach(row => {
+                const label = row.cells[0]?.querySelector('label');
+                const valueCell = row.cells[1];
+                if (!label || !valueCell) {
+                    return;
+                }
+                if (row.cells[0].classList.contains('required')) {
+                    const marker = document.createElement('span');
+                    marker.className = 'swagger-required';
+                    marker.textContent = 'Required';
+                    label.after(marker);
+                }
+                // In read-only mode, Swagger still puts body examples in textareas.
+                valueCell.querySelectorAll('textarea.body-textarea:not([hidden])').forEach(field => {
+                    if (field.value) {
+                        let value = document.createElement('code');
+                        value.textContent = field.value;
+                        if (field.value.includes('\n')) {
+                            const block = document.createElement('pre');
+                            block.append(value);
+                            value = block;
+                        }
+                        field.after(value);
+                    }
+                    field.hidden = true;
+                });
+                if (!valueCell.children.length && valueCell.textContent.trim() === '(empty)') {
+                    valueCell.textContent = '';
+                }
+            });
+
+            // Show content types and allowed values as text; hidden controls still supply Swagger's examples.
+            root.querySelectorAll('select:not([hidden])').forEach(select => {
+                const options = Array.from(select.options).filter(option => option.value !== '' || option.text.trim());
+                const contentType = ['contentType', 'responseContentType', 'parameterContentType'].includes(select.name);
+                if (contentType && options.length === 1) {
+                    const value = document.createElement('code');
+                    value.textContent = options[0].text;
+                    select.after(value);
+                } else if (options.length) {
+                    const values = document.createElement('ul');
+                    values.className = 'swagger-allowed-values';
+                    values.setAttribute('role', 'list');
+                    options.forEach(option => {
+                        const item = document.createElement('li');
+                        const code = document.createElement('code');
+                        code.textContent = option.text.trim();
+                        item.append(code);
+                        values.append(item);
+                    });
+                    const expanded = options.length > 4;
+                    const wrapper = document.createElement(expanded ? 'details' : 'div');
+                    if (expanded) {
+                        const heading = document.createElement('summary');
+                        heading.className = 'swagger-values-heading';
+                        heading.textContent = 'View allowed values';
+                        const caret = document.createElement('i');
+                        caret.className = 'icon-chevron-down';
+                        caret.setAttribute('aria-hidden', 'true');
+                        heading.append(caret);
+                        wrapper.append(heading);
+                    }
+                    wrapper.append(values);
+                    select.after(wrapper);
+                }
+                select.hidden = true;
+            });
+
+            // Use plain captions where Swagger no longer has a visible control.
+            root.querySelectorAll('label[for]').forEach(label => {
+                if (!label.control || label.control.hidden) {
+                    const caption = document.createElement('span');
+                    caption.className = 'swagger-label';
+                    caption.textContent = label.textContent;
+                    label.replaceWith(caption);
+                }
+            });
+
+            // Use the API-specific footer class so the shared stylesheet hides it.
             document.querySelectorAll('#swagger-ui-lsa .footer').forEach(function(element) {
                 element.className = 'swagger-footer';
             });
@@ -859,15 +2143,122 @@ window.addEventListener('load', function() {
 <script>
 window.addEventListener('load', function() {
     let swaggerUi = new SwaggerUi({
-        
+
         // Swagger UI treats relative URLs as children of the current page, even for .html pages.
         url: new URL("/manual/branch-2025.2/_static/api/api-doc/messaging_service.json", window.location.href).href,
         dom_id: "swagger-ui-messaging_service",
         docExpansion: "full",
         jsonEditor: false,
-        supportedSubmitMethods: [],
+        supportedSubmitMethods: [],  // Reference only: no API request execution.
         onComplete: function() {
+            const root = document.getElementById('swagger-ui-messaging_service');
 
+            // Make overflowing tables keyboard-scrollable, including after a resize.
+            const tableObserver = new ResizeObserver(entries => {
+                entries.forEach(({ target }) => {
+                    if (target.scrollWidth > target.clientWidth) {
+                        target.tabIndex = 0;
+                        target.setAttribute('role', 'region');
+                    } else {
+                        target.removeAttribute('tabindex');
+                        target.removeAttribute('role');
+                    }
+                });
+            });
+            // Apply the theme's table frame after Swagger has rendered its tables.
+            root.querySelectorAll('table:not(.optionsWrapper)').forEach(table => {
+                if (table.closest('.table-wrapper') || !table.rows.length) {
+                    return;
+                }
+                const wrapper = document.createElement('div');
+                wrapper.className = 'table-wrapper';
+                const heading = table.caption || table.previousElementSibling;
+                wrapper.setAttribute('aria-label', (heading?.textContent.trim() || 'API reference') + ' table');
+                table.before(wrapper);
+                wrapper.append(table);
+                tableObserver.observe(wrapper);
+            });
+
+            // Show required flags and body examples without editable request fields.
+            root.querySelectorAll('table.parameters > tbody > tr').forEach(row => {
+                const label = row.cells[0]?.querySelector('label');
+                const valueCell = row.cells[1];
+                if (!label || !valueCell) {
+                    return;
+                }
+                if (row.cells[0].classList.contains('required')) {
+                    const marker = document.createElement('span');
+                    marker.className = 'swagger-required';
+                    marker.textContent = 'Required';
+                    label.after(marker);
+                }
+                // In read-only mode, Swagger still puts body examples in textareas.
+                valueCell.querySelectorAll('textarea.body-textarea:not([hidden])').forEach(field => {
+                    if (field.value) {
+                        let value = document.createElement('code');
+                        value.textContent = field.value;
+                        if (field.value.includes('\n')) {
+                            const block = document.createElement('pre');
+                            block.append(value);
+                            value = block;
+                        }
+                        field.after(value);
+                    }
+                    field.hidden = true;
+                });
+                if (!valueCell.children.length && valueCell.textContent.trim() === '(empty)') {
+                    valueCell.textContent = '';
+                }
+            });
+
+            // Show content types and allowed values as text; hidden controls still supply Swagger's examples.
+            root.querySelectorAll('select:not([hidden])').forEach(select => {
+                const options = Array.from(select.options).filter(option => option.value !== '' || option.text.trim());
+                const contentType = ['contentType', 'responseContentType', 'parameterContentType'].includes(select.name);
+                if (contentType && options.length === 1) {
+                    const value = document.createElement('code');
+                    value.textContent = options[0].text;
+                    select.after(value);
+                } else if (options.length) {
+                    const values = document.createElement('ul');
+                    values.className = 'swagger-allowed-values';
+                    values.setAttribute('role', 'list');
+                    options.forEach(option => {
+                        const item = document.createElement('li');
+                        const code = document.createElement('code');
+                        code.textContent = option.text.trim();
+                        item.append(code);
+                        values.append(item);
+                    });
+                    const expanded = options.length > 4;
+                    const wrapper = document.createElement(expanded ? 'details' : 'div');
+                    if (expanded) {
+                        const heading = document.createElement('summary');
+                        heading.className = 'swagger-values-heading';
+                        heading.textContent = 'View allowed values';
+                        const caret = document.createElement('i');
+                        caret.className = 'icon-chevron-down';
+                        caret.setAttribute('aria-hidden', 'true');
+                        heading.append(caret);
+                        wrapper.append(heading);
+                    }
+                    wrapper.append(values);
+                    select.after(wrapper);
+                }
+                select.hidden = true;
+            });
+
+            // Use plain captions where Swagger no longer has a visible control.
+            root.querySelectorAll('label[for]').forEach(label => {
+                if (!label.control || label.control.hidden) {
+                    const caption = document.createElement('span');
+                    caption.className = 'swagger-label';
+                    caption.textContent = label.textContent;
+                    label.replaceWith(caption);
+                }
+            });
+
+            // Use the API-specific footer class so the shared stylesheet hides it.
             document.querySelectorAll('#swagger-ui-messaging_service .footer').forEach(function(element) {
                 element.className = 'swagger-footer';
             });
@@ -897,15 +2288,122 @@ window.addEventListener('load', function() {
 <script>
 window.addEventListener('load', function() {
     let swaggerUi = new SwaggerUi({
-        
+
         // Swagger UI treats relative URLs as children of the current page, even for .html pages.
         url: new URL("/manual/branch-2025.2/_static/api/api-doc/raft.json", window.location.href).href,
         dom_id: "swagger-ui-raft",
         docExpansion: "full",
         jsonEditor: false,
-        supportedSubmitMethods: [],
+        supportedSubmitMethods: [],  // Reference only: no API request execution.
         onComplete: function() {
+            const root = document.getElementById('swagger-ui-raft');
 
+            // Make overflowing tables keyboard-scrollable, including after a resize.
+            const tableObserver = new ResizeObserver(entries => {
+                entries.forEach(({ target }) => {
+                    if (target.scrollWidth > target.clientWidth) {
+                        target.tabIndex = 0;
+                        target.setAttribute('role', 'region');
+                    } else {
+                        target.removeAttribute('tabindex');
+                        target.removeAttribute('role');
+                    }
+                });
+            });
+            // Apply the theme's table frame after Swagger has rendered its tables.
+            root.querySelectorAll('table:not(.optionsWrapper)').forEach(table => {
+                if (table.closest('.table-wrapper') || !table.rows.length) {
+                    return;
+                }
+                const wrapper = document.createElement('div');
+                wrapper.className = 'table-wrapper';
+                const heading = table.caption || table.previousElementSibling;
+                wrapper.setAttribute('aria-label', (heading?.textContent.trim() || 'API reference') + ' table');
+                table.before(wrapper);
+                wrapper.append(table);
+                tableObserver.observe(wrapper);
+            });
+
+            // Show required flags and body examples without editable request fields.
+            root.querySelectorAll('table.parameters > tbody > tr').forEach(row => {
+                const label = row.cells[0]?.querySelector('label');
+                const valueCell = row.cells[1];
+                if (!label || !valueCell) {
+                    return;
+                }
+                if (row.cells[0].classList.contains('required')) {
+                    const marker = document.createElement('span');
+                    marker.className = 'swagger-required';
+                    marker.textContent = 'Required';
+                    label.after(marker);
+                }
+                // In read-only mode, Swagger still puts body examples in textareas.
+                valueCell.querySelectorAll('textarea.body-textarea:not([hidden])').forEach(field => {
+                    if (field.value) {
+                        let value = document.createElement('code');
+                        value.textContent = field.value;
+                        if (field.value.includes('\n')) {
+                            const block = document.createElement('pre');
+                            block.append(value);
+                            value = block;
+                        }
+                        field.after(value);
+                    }
+                    field.hidden = true;
+                });
+                if (!valueCell.children.length && valueCell.textContent.trim() === '(empty)') {
+                    valueCell.textContent = '';
+                }
+            });
+
+            // Show content types and allowed values as text; hidden controls still supply Swagger's examples.
+            root.querySelectorAll('select:not([hidden])').forEach(select => {
+                const options = Array.from(select.options).filter(option => option.value !== '' || option.text.trim());
+                const contentType = ['contentType', 'responseContentType', 'parameterContentType'].includes(select.name);
+                if (contentType && options.length === 1) {
+                    const value = document.createElement('code');
+                    value.textContent = options[0].text;
+                    select.after(value);
+                } else if (options.length) {
+                    const values = document.createElement('ul');
+                    values.className = 'swagger-allowed-values';
+                    values.setAttribute('role', 'list');
+                    options.forEach(option => {
+                        const item = document.createElement('li');
+                        const code = document.createElement('code');
+                        code.textContent = option.text.trim();
+                        item.append(code);
+                        values.append(item);
+                    });
+                    const expanded = options.length > 4;
+                    const wrapper = document.createElement(expanded ? 'details' : 'div');
+                    if (expanded) {
+                        const heading = document.createElement('summary');
+                        heading.className = 'swagger-values-heading';
+                        heading.textContent = 'View allowed values';
+                        const caret = document.createElement('i');
+                        caret.className = 'icon-chevron-down';
+                        caret.setAttribute('aria-hidden', 'true');
+                        heading.append(caret);
+                        wrapper.append(heading);
+                    }
+                    wrapper.append(values);
+                    select.after(wrapper);
+                }
+                select.hidden = true;
+            });
+
+            // Use plain captions where Swagger no longer has a visible control.
+            root.querySelectorAll('label[for]').forEach(label => {
+                if (!label.control || label.control.hidden) {
+                    const caption = document.createElement('span');
+                    caption.className = 'swagger-label';
+                    caption.textContent = label.textContent;
+                    label.replaceWith(caption);
+                }
+            });
+
+            // Use the API-specific footer class so the shared stylesheet hides it.
             document.querySelectorAll('#swagger-ui-raft .footer').forEach(function(element) {
                 element.className = 'swagger-footer';
             });
@@ -935,15 +2433,122 @@ window.addEventListener('load', function() {
 <script>
 window.addEventListener('load', function() {
     let swaggerUi = new SwaggerUi({
-        
+
         // Swagger UI treats relative URLs as children of the current page, even for .html pages.
         url: new URL("/manual/branch-2025.2/_static/api/api-doc/storage_proxy.json", window.location.href).href,
         dom_id: "swagger-ui-storage_proxy",
         docExpansion: "full",
         jsonEditor: false,
-        supportedSubmitMethods: [],
+        supportedSubmitMethods: [],  // Reference only: no API request execution.
         onComplete: function() {
+            const root = document.getElementById('swagger-ui-storage_proxy');
 
+            // Make overflowing tables keyboard-scrollable, including after a resize.
+            const tableObserver = new ResizeObserver(entries => {
+                entries.forEach(({ target }) => {
+                    if (target.scrollWidth > target.clientWidth) {
+                        target.tabIndex = 0;
+                        target.setAttribute('role', 'region');
+                    } else {
+                        target.removeAttribute('tabindex');
+                        target.removeAttribute('role');
+                    }
+                });
+            });
+            // Apply the theme's table frame after Swagger has rendered its tables.
+            root.querySelectorAll('table:not(.optionsWrapper)').forEach(table => {
+                if (table.closest('.table-wrapper') || !table.rows.length) {
+                    return;
+                }
+                const wrapper = document.createElement('div');
+                wrapper.className = 'table-wrapper';
+                const heading = table.caption || table.previousElementSibling;
+                wrapper.setAttribute('aria-label', (heading?.textContent.trim() || 'API reference') + ' table');
+                table.before(wrapper);
+                wrapper.append(table);
+                tableObserver.observe(wrapper);
+            });
+
+            // Show required flags and body examples without editable request fields.
+            root.querySelectorAll('table.parameters > tbody > tr').forEach(row => {
+                const label = row.cells[0]?.querySelector('label');
+                const valueCell = row.cells[1];
+                if (!label || !valueCell) {
+                    return;
+                }
+                if (row.cells[0].classList.contains('required')) {
+                    const marker = document.createElement('span');
+                    marker.className = 'swagger-required';
+                    marker.textContent = 'Required';
+                    label.after(marker);
+                }
+                // In read-only mode, Swagger still puts body examples in textareas.
+                valueCell.querySelectorAll('textarea.body-textarea:not([hidden])').forEach(field => {
+                    if (field.value) {
+                        let value = document.createElement('code');
+                        value.textContent = field.value;
+                        if (field.value.includes('\n')) {
+                            const block = document.createElement('pre');
+                            block.append(value);
+                            value = block;
+                        }
+                        field.after(value);
+                    }
+                    field.hidden = true;
+                });
+                if (!valueCell.children.length && valueCell.textContent.trim() === '(empty)') {
+                    valueCell.textContent = '';
+                }
+            });
+
+            // Show content types and allowed values as text; hidden controls still supply Swagger's examples.
+            root.querySelectorAll('select:not([hidden])').forEach(select => {
+                const options = Array.from(select.options).filter(option => option.value !== '' || option.text.trim());
+                const contentType = ['contentType', 'responseContentType', 'parameterContentType'].includes(select.name);
+                if (contentType && options.length === 1) {
+                    const value = document.createElement('code');
+                    value.textContent = options[0].text;
+                    select.after(value);
+                } else if (options.length) {
+                    const values = document.createElement('ul');
+                    values.className = 'swagger-allowed-values';
+                    values.setAttribute('role', 'list');
+                    options.forEach(option => {
+                        const item = document.createElement('li');
+                        const code = document.createElement('code');
+                        code.textContent = option.text.trim();
+                        item.append(code);
+                        values.append(item);
+                    });
+                    const expanded = options.length > 4;
+                    const wrapper = document.createElement(expanded ? 'details' : 'div');
+                    if (expanded) {
+                        const heading = document.createElement('summary');
+                        heading.className = 'swagger-values-heading';
+                        heading.textContent = 'View allowed values';
+                        const caret = document.createElement('i');
+                        caret.className = 'icon-chevron-down';
+                        caret.setAttribute('aria-hidden', 'true');
+                        heading.append(caret);
+                        wrapper.append(heading);
+                    }
+                    wrapper.append(values);
+                    select.after(wrapper);
+                }
+                select.hidden = true;
+            });
+
+            // Use plain captions where Swagger no longer has a visible control.
+            root.querySelectorAll('label[for]').forEach(label => {
+                if (!label.control || label.control.hidden) {
+                    const caption = document.createElement('span');
+                    caption.className = 'swagger-label';
+                    caption.textContent = label.textContent;
+                    label.replaceWith(caption);
+                }
+            });
+
+            // Use the API-specific footer class so the shared stylesheet hides it.
             document.querySelectorAll('#swagger-ui-storage_proxy .footer').forEach(function(element) {
                 element.className = 'swagger-footer';
             });
@@ -973,15 +2578,122 @@ window.addEventListener('load', function() {
 <script>
 window.addEventListener('load', function() {
     let swaggerUi = new SwaggerUi({
-        
+
         // Swagger UI treats relative URLs as children of the current page, even for .html pages.
         url: new URL("/manual/branch-2025.2/_static/api/api-doc/storage_service.json", window.location.href).href,
         dom_id: "swagger-ui-storage_service",
         docExpansion: "full",
         jsonEditor: false,
-        supportedSubmitMethods: [],
+        supportedSubmitMethods: [],  // Reference only: no API request execution.
         onComplete: function() {
+            const root = document.getElementById('swagger-ui-storage_service');
 
+            // Make overflowing tables keyboard-scrollable, including after a resize.
+            const tableObserver = new ResizeObserver(entries => {
+                entries.forEach(({ target }) => {
+                    if (target.scrollWidth > target.clientWidth) {
+                        target.tabIndex = 0;
+                        target.setAttribute('role', 'region');
+                    } else {
+                        target.removeAttribute('tabindex');
+                        target.removeAttribute('role');
+                    }
+                });
+            });
+            // Apply the theme's table frame after Swagger has rendered its tables.
+            root.querySelectorAll('table:not(.optionsWrapper)').forEach(table => {
+                if (table.closest('.table-wrapper') || !table.rows.length) {
+                    return;
+                }
+                const wrapper = document.createElement('div');
+                wrapper.className = 'table-wrapper';
+                const heading = table.caption || table.previousElementSibling;
+                wrapper.setAttribute('aria-label', (heading?.textContent.trim() || 'API reference') + ' table');
+                table.before(wrapper);
+                wrapper.append(table);
+                tableObserver.observe(wrapper);
+            });
+
+            // Show required flags and body examples without editable request fields.
+            root.querySelectorAll('table.parameters > tbody > tr').forEach(row => {
+                const label = row.cells[0]?.querySelector('label');
+                const valueCell = row.cells[1];
+                if (!label || !valueCell) {
+                    return;
+                }
+                if (row.cells[0].classList.contains('required')) {
+                    const marker = document.createElement('span');
+                    marker.className = 'swagger-required';
+                    marker.textContent = 'Required';
+                    label.after(marker);
+                }
+                // In read-only mode, Swagger still puts body examples in textareas.
+                valueCell.querySelectorAll('textarea.body-textarea:not([hidden])').forEach(field => {
+                    if (field.value) {
+                        let value = document.createElement('code');
+                        value.textContent = field.value;
+                        if (field.value.includes('\n')) {
+                            const block = document.createElement('pre');
+                            block.append(value);
+                            value = block;
+                        }
+                        field.after(value);
+                    }
+                    field.hidden = true;
+                });
+                if (!valueCell.children.length && valueCell.textContent.trim() === '(empty)') {
+                    valueCell.textContent = '';
+                }
+            });
+
+            // Show content types and allowed values as text; hidden controls still supply Swagger's examples.
+            root.querySelectorAll('select:not([hidden])').forEach(select => {
+                const options = Array.from(select.options).filter(option => option.value !== '' || option.text.trim());
+                const contentType = ['contentType', 'responseContentType', 'parameterContentType'].includes(select.name);
+                if (contentType && options.length === 1) {
+                    const value = document.createElement('code');
+                    value.textContent = options[0].text;
+                    select.after(value);
+                } else if (options.length) {
+                    const values = document.createElement('ul');
+                    values.className = 'swagger-allowed-values';
+                    values.setAttribute('role', 'list');
+                    options.forEach(option => {
+                        const item = document.createElement('li');
+                        const code = document.createElement('code');
+                        code.textContent = option.text.trim();
+                        item.append(code);
+                        values.append(item);
+                    });
+                    const expanded = options.length > 4;
+                    const wrapper = document.createElement(expanded ? 'details' : 'div');
+                    if (expanded) {
+                        const heading = document.createElement('summary');
+                        heading.className = 'swagger-values-heading';
+                        heading.textContent = 'View allowed values';
+                        const caret = document.createElement('i');
+                        caret.className = 'icon-chevron-down';
+                        caret.setAttribute('aria-hidden', 'true');
+                        heading.append(caret);
+                        wrapper.append(heading);
+                    }
+                    wrapper.append(values);
+                    select.after(wrapper);
+                }
+                select.hidden = true;
+            });
+
+            // Use plain captions where Swagger no longer has a visible control.
+            root.querySelectorAll('label[for]').forEach(label => {
+                if (!label.control || label.control.hidden) {
+                    const caption = document.createElement('span');
+                    caption.className = 'swagger-label';
+                    caption.textContent = label.textContent;
+                    label.replaceWith(caption);
+                }
+            });
+
+            // Use the API-specific footer class so the shared stylesheet hides it.
             document.querySelectorAll('#swagger-ui-storage_service .footer').forEach(function(element) {
                 element.className = 'swagger-footer';
             });
@@ -1011,15 +2723,122 @@ window.addEventListener('load', function() {
 <script>
 window.addEventListener('load', function() {
     let swaggerUi = new SwaggerUi({
-        
+
         // Swagger UI treats relative URLs as children of the current page, even for .html pages.
         url: new URL("/manual/branch-2025.2/_static/api/api-doc/stream_manager.json", window.location.href).href,
         dom_id: "swagger-ui-stream_manager",
         docExpansion: "full",
         jsonEditor: false,
-        supportedSubmitMethods: [],
+        supportedSubmitMethods: [],  // Reference only: no API request execution.
         onComplete: function() {
+            const root = document.getElementById('swagger-ui-stream_manager');
 
+            // Make overflowing tables keyboard-scrollable, including after a resize.
+            const tableObserver = new ResizeObserver(entries => {
+                entries.forEach(({ target }) => {
+                    if (target.scrollWidth > target.clientWidth) {
+                        target.tabIndex = 0;
+                        target.setAttribute('role', 'region');
+                    } else {
+                        target.removeAttribute('tabindex');
+                        target.removeAttribute('role');
+                    }
+                });
+            });
+            // Apply the theme's table frame after Swagger has rendered its tables.
+            root.querySelectorAll('table:not(.optionsWrapper)').forEach(table => {
+                if (table.closest('.table-wrapper') || !table.rows.length) {
+                    return;
+                }
+                const wrapper = document.createElement('div');
+                wrapper.className = 'table-wrapper';
+                const heading = table.caption || table.previousElementSibling;
+                wrapper.setAttribute('aria-label', (heading?.textContent.trim() || 'API reference') + ' table');
+                table.before(wrapper);
+                wrapper.append(table);
+                tableObserver.observe(wrapper);
+            });
+
+            // Show required flags and body examples without editable request fields.
+            root.querySelectorAll('table.parameters > tbody > tr').forEach(row => {
+                const label = row.cells[0]?.querySelector('label');
+                const valueCell = row.cells[1];
+                if (!label || !valueCell) {
+                    return;
+                }
+                if (row.cells[0].classList.contains('required')) {
+                    const marker = document.createElement('span');
+                    marker.className = 'swagger-required';
+                    marker.textContent = 'Required';
+                    label.after(marker);
+                }
+                // In read-only mode, Swagger still puts body examples in textareas.
+                valueCell.querySelectorAll('textarea.body-textarea:not([hidden])').forEach(field => {
+                    if (field.value) {
+                        let value = document.createElement('code');
+                        value.textContent = field.value;
+                        if (field.value.includes('\n')) {
+                            const block = document.createElement('pre');
+                            block.append(value);
+                            value = block;
+                        }
+                        field.after(value);
+                    }
+                    field.hidden = true;
+                });
+                if (!valueCell.children.length && valueCell.textContent.trim() === '(empty)') {
+                    valueCell.textContent = '';
+                }
+            });
+
+            // Show content types and allowed values as text; hidden controls still supply Swagger's examples.
+            root.querySelectorAll('select:not([hidden])').forEach(select => {
+                const options = Array.from(select.options).filter(option => option.value !== '' || option.text.trim());
+                const contentType = ['contentType', 'responseContentType', 'parameterContentType'].includes(select.name);
+                if (contentType && options.length === 1) {
+                    const value = document.createElement('code');
+                    value.textContent = options[0].text;
+                    select.after(value);
+                } else if (options.length) {
+                    const values = document.createElement('ul');
+                    values.className = 'swagger-allowed-values';
+                    values.setAttribute('role', 'list');
+                    options.forEach(option => {
+                        const item = document.createElement('li');
+                        const code = document.createElement('code');
+                        code.textContent = option.text.trim();
+                        item.append(code);
+                        values.append(item);
+                    });
+                    const expanded = options.length > 4;
+                    const wrapper = document.createElement(expanded ? 'details' : 'div');
+                    if (expanded) {
+                        const heading = document.createElement('summary');
+                        heading.className = 'swagger-values-heading';
+                        heading.textContent = 'View allowed values';
+                        const caret = document.createElement('i');
+                        caret.className = 'icon-chevron-down';
+                        caret.setAttribute('aria-hidden', 'true');
+                        heading.append(caret);
+                        wrapper.append(heading);
+                    }
+                    wrapper.append(values);
+                    select.after(wrapper);
+                }
+                select.hidden = true;
+            });
+
+            // Use plain captions where Swagger no longer has a visible control.
+            root.querySelectorAll('label[for]').forEach(label => {
+                if (!label.control || label.control.hidden) {
+                    const caption = document.createElement('span');
+                    caption.className = 'swagger-label';
+                    caption.textContent = label.textContent;
+                    label.replaceWith(caption);
+                }
+            });
+
+            // Use the API-specific footer class so the shared stylesheet hides it.
             document.querySelectorAll('#swagger-ui-stream_manager .footer').forEach(function(element) {
                 element.className = 'swagger-footer';
             });
@@ -1049,15 +2868,122 @@ window.addEventListener('load', function() {
 <script>
 window.addEventListener('load', function() {
     let swaggerUi = new SwaggerUi({
-        
+
         // Swagger UI treats relative URLs as children of the current page, even for .html pages.
         url: new URL("/manual/branch-2025.2/_static/api/api-doc/system.json", window.location.href).href,
         dom_id: "swagger-ui-system",
         docExpansion: "full",
         jsonEditor: false,
-        supportedSubmitMethods: [],
+        supportedSubmitMethods: [],  // Reference only: no API request execution.
         onComplete: function() {
+            const root = document.getElementById('swagger-ui-system');
 
+            // Make overflowing tables keyboard-scrollable, including after a resize.
+            const tableObserver = new ResizeObserver(entries => {
+                entries.forEach(({ target }) => {
+                    if (target.scrollWidth > target.clientWidth) {
+                        target.tabIndex = 0;
+                        target.setAttribute('role', 'region');
+                    } else {
+                        target.removeAttribute('tabindex');
+                        target.removeAttribute('role');
+                    }
+                });
+            });
+            // Apply the theme's table frame after Swagger has rendered its tables.
+            root.querySelectorAll('table:not(.optionsWrapper)').forEach(table => {
+                if (table.closest('.table-wrapper') || !table.rows.length) {
+                    return;
+                }
+                const wrapper = document.createElement('div');
+                wrapper.className = 'table-wrapper';
+                const heading = table.caption || table.previousElementSibling;
+                wrapper.setAttribute('aria-label', (heading?.textContent.trim() || 'API reference') + ' table');
+                table.before(wrapper);
+                wrapper.append(table);
+                tableObserver.observe(wrapper);
+            });
+
+            // Show required flags and body examples without editable request fields.
+            root.querySelectorAll('table.parameters > tbody > tr').forEach(row => {
+                const label = row.cells[0]?.querySelector('label');
+                const valueCell = row.cells[1];
+                if (!label || !valueCell) {
+                    return;
+                }
+                if (row.cells[0].classList.contains('required')) {
+                    const marker = document.createElement('span');
+                    marker.className = 'swagger-required';
+                    marker.textContent = 'Required';
+                    label.after(marker);
+                }
+                // In read-only mode, Swagger still puts body examples in textareas.
+                valueCell.querySelectorAll('textarea.body-textarea:not([hidden])').forEach(field => {
+                    if (field.value) {
+                        let value = document.createElement('code');
+                        value.textContent = field.value;
+                        if (field.value.includes('\n')) {
+                            const block = document.createElement('pre');
+                            block.append(value);
+                            value = block;
+                        }
+                        field.after(value);
+                    }
+                    field.hidden = true;
+                });
+                if (!valueCell.children.length && valueCell.textContent.trim() === '(empty)') {
+                    valueCell.textContent = '';
+                }
+            });
+
+            // Show content types and allowed values as text; hidden controls still supply Swagger's examples.
+            root.querySelectorAll('select:not([hidden])').forEach(select => {
+                const options = Array.from(select.options).filter(option => option.value !== '' || option.text.trim());
+                const contentType = ['contentType', 'responseContentType', 'parameterContentType'].includes(select.name);
+                if (contentType && options.length === 1) {
+                    const value = document.createElement('code');
+                    value.textContent = options[0].text;
+                    select.after(value);
+                } else if (options.length) {
+                    const values = document.createElement('ul');
+                    values.className = 'swagger-allowed-values';
+                    values.setAttribute('role', 'list');
+                    options.forEach(option => {
+                        const item = document.createElement('li');
+                        const code = document.createElement('code');
+                        code.textContent = option.text.trim();
+                        item.append(code);
+                        values.append(item);
+                    });
+                    const expanded = options.length > 4;
+                    const wrapper = document.createElement(expanded ? 'details' : 'div');
+                    if (expanded) {
+                        const heading = document.createElement('summary');
+                        heading.className = 'swagger-values-heading';
+                        heading.textContent = 'View allowed values';
+                        const caret = document.createElement('i');
+                        caret.className = 'icon-chevron-down';
+                        caret.setAttribute('aria-hidden', 'true');
+                        heading.append(caret);
+                        wrapper.append(heading);
+                    }
+                    wrapper.append(values);
+                    select.after(wrapper);
+                }
+                select.hidden = true;
+            });
+
+            // Use plain captions where Swagger no longer has a visible control.
+            root.querySelectorAll('label[for]').forEach(label => {
+                if (!label.control || label.control.hidden) {
+                    const caption = document.createElement('span');
+                    caption.className = 'swagger-label';
+                    caption.textContent = label.textContent;
+                    label.replaceWith(caption);
+                }
+            });
+
+            // Use the API-specific footer class so the shared stylesheet hides it.
             document.querySelectorAll('#swagger-ui-system .footer').forEach(function(element) {
                 element.className = 'swagger-footer';
             });
@@ -1087,15 +3013,122 @@ window.addEventListener('load', function() {
 <script>
 window.addEventListener('load', function() {
     let swaggerUi = new SwaggerUi({
-        
+
         // Swagger UI treats relative URLs as children of the current page, even for .html pages.
         url: new URL("/manual/branch-2025.2/_static/api/api-doc/task_manager_test.json", window.location.href).href,
         dom_id: "swagger-ui-task_manager_test",
         docExpansion: "full",
         jsonEditor: false,
-        supportedSubmitMethods: [],
+        supportedSubmitMethods: [],  // Reference only: no API request execution.
         onComplete: function() {
+            const root = document.getElementById('swagger-ui-task_manager_test');
 
+            // Make overflowing tables keyboard-scrollable, including after a resize.
+            const tableObserver = new ResizeObserver(entries => {
+                entries.forEach(({ target }) => {
+                    if (target.scrollWidth > target.clientWidth) {
+                        target.tabIndex = 0;
+                        target.setAttribute('role', 'region');
+                    } else {
+                        target.removeAttribute('tabindex');
+                        target.removeAttribute('role');
+                    }
+                });
+            });
+            // Apply the theme's table frame after Swagger has rendered its tables.
+            root.querySelectorAll('table:not(.optionsWrapper)').forEach(table => {
+                if (table.closest('.table-wrapper') || !table.rows.length) {
+                    return;
+                }
+                const wrapper = document.createElement('div');
+                wrapper.className = 'table-wrapper';
+                const heading = table.caption || table.previousElementSibling;
+                wrapper.setAttribute('aria-label', (heading?.textContent.trim() || 'API reference') + ' table');
+                table.before(wrapper);
+                wrapper.append(table);
+                tableObserver.observe(wrapper);
+            });
+
+            // Show required flags and body examples without editable request fields.
+            root.querySelectorAll('table.parameters > tbody > tr').forEach(row => {
+                const label = row.cells[0]?.querySelector('label');
+                const valueCell = row.cells[1];
+                if (!label || !valueCell) {
+                    return;
+                }
+                if (row.cells[0].classList.contains('required')) {
+                    const marker = document.createElement('span');
+                    marker.className = 'swagger-required';
+                    marker.textContent = 'Required';
+                    label.after(marker);
+                }
+                // In read-only mode, Swagger still puts body examples in textareas.
+                valueCell.querySelectorAll('textarea.body-textarea:not([hidden])').forEach(field => {
+                    if (field.value) {
+                        let value = document.createElement('code');
+                        value.textContent = field.value;
+                        if (field.value.includes('\n')) {
+                            const block = document.createElement('pre');
+                            block.append(value);
+                            value = block;
+                        }
+                        field.after(value);
+                    }
+                    field.hidden = true;
+                });
+                if (!valueCell.children.length && valueCell.textContent.trim() === '(empty)') {
+                    valueCell.textContent = '';
+                }
+            });
+
+            // Show content types and allowed values as text; hidden controls still supply Swagger's examples.
+            root.querySelectorAll('select:not([hidden])').forEach(select => {
+                const options = Array.from(select.options).filter(option => option.value !== '' || option.text.trim());
+                const contentType = ['contentType', 'responseContentType', 'parameterContentType'].includes(select.name);
+                if (contentType && options.length === 1) {
+                    const value = document.createElement('code');
+                    value.textContent = options[0].text;
+                    select.after(value);
+                } else if (options.length) {
+                    const values = document.createElement('ul');
+                    values.className = 'swagger-allowed-values';
+                    values.setAttribute('role', 'list');
+                    options.forEach(option => {
+                        const item = document.createElement('li');
+                        const code = document.createElement('code');
+                        code.textContent = option.text.trim();
+                        item.append(code);
+                        values.append(item);
+                    });
+                    const expanded = options.length > 4;
+                    const wrapper = document.createElement(expanded ? 'details' : 'div');
+                    if (expanded) {
+                        const heading = document.createElement('summary');
+                        heading.className = 'swagger-values-heading';
+                        heading.textContent = 'View allowed values';
+                        const caret = document.createElement('i');
+                        caret.className = 'icon-chevron-down';
+                        caret.setAttribute('aria-hidden', 'true');
+                        heading.append(caret);
+                        wrapper.append(heading);
+                    }
+                    wrapper.append(values);
+                    select.after(wrapper);
+                }
+                select.hidden = true;
+            });
+
+            // Use plain captions where Swagger no longer has a visible control.
+            root.querySelectorAll('label[for]').forEach(label => {
+                if (!label.control || label.control.hidden) {
+                    const caption = document.createElement('span');
+                    caption.className = 'swagger-label';
+                    caption.textContent = label.textContent;
+                    label.replaceWith(caption);
+                }
+            });
+
+            // Use the API-specific footer class so the shared stylesheet hides it.
             document.querySelectorAll('#swagger-ui-task_manager_test .footer').forEach(function(element) {
                 element.className = 'swagger-footer';
             });
@@ -1125,15 +3158,122 @@ window.addEventListener('load', function() {
 <script>
 window.addEventListener('load', function() {
     let swaggerUi = new SwaggerUi({
-        
+
         // Swagger UI treats relative URLs as children of the current page, even for .html pages.
         url: new URL("/manual/branch-2025.2/_static/api/api-doc/task_manager.json", window.location.href).href,
         dom_id: "swagger-ui-task_manager",
         docExpansion: "full",
         jsonEditor: false,
-        supportedSubmitMethods: [],
+        supportedSubmitMethods: [],  // Reference only: no API request execution.
         onComplete: function() {
+            const root = document.getElementById('swagger-ui-task_manager');
 
+            // Make overflowing tables keyboard-scrollable, including after a resize.
+            const tableObserver = new ResizeObserver(entries => {
+                entries.forEach(({ target }) => {
+                    if (target.scrollWidth > target.clientWidth) {
+                        target.tabIndex = 0;
+                        target.setAttribute('role', 'region');
+                    } else {
+                        target.removeAttribute('tabindex');
+                        target.removeAttribute('role');
+                    }
+                });
+            });
+            // Apply the theme's table frame after Swagger has rendered its tables.
+            root.querySelectorAll('table:not(.optionsWrapper)').forEach(table => {
+                if (table.closest('.table-wrapper') || !table.rows.length) {
+                    return;
+                }
+                const wrapper = document.createElement('div');
+                wrapper.className = 'table-wrapper';
+                const heading = table.caption || table.previousElementSibling;
+                wrapper.setAttribute('aria-label', (heading?.textContent.trim() || 'API reference') + ' table');
+                table.before(wrapper);
+                wrapper.append(table);
+                tableObserver.observe(wrapper);
+            });
+
+            // Show required flags and body examples without editable request fields.
+            root.querySelectorAll('table.parameters > tbody > tr').forEach(row => {
+                const label = row.cells[0]?.querySelector('label');
+                const valueCell = row.cells[1];
+                if (!label || !valueCell) {
+                    return;
+                }
+                if (row.cells[0].classList.contains('required')) {
+                    const marker = document.createElement('span');
+                    marker.className = 'swagger-required';
+                    marker.textContent = 'Required';
+                    label.after(marker);
+                }
+                // In read-only mode, Swagger still puts body examples in textareas.
+                valueCell.querySelectorAll('textarea.body-textarea:not([hidden])').forEach(field => {
+                    if (field.value) {
+                        let value = document.createElement('code');
+                        value.textContent = field.value;
+                        if (field.value.includes('\n')) {
+                            const block = document.createElement('pre');
+                            block.append(value);
+                            value = block;
+                        }
+                        field.after(value);
+                    }
+                    field.hidden = true;
+                });
+                if (!valueCell.children.length && valueCell.textContent.trim() === '(empty)') {
+                    valueCell.textContent = '';
+                }
+            });
+
+            // Show content types and allowed values as text; hidden controls still supply Swagger's examples.
+            root.querySelectorAll('select:not([hidden])').forEach(select => {
+                const options = Array.from(select.options).filter(option => option.value !== '' || option.text.trim());
+                const contentType = ['contentType', 'responseContentType', 'parameterContentType'].includes(select.name);
+                if (contentType && options.length === 1) {
+                    const value = document.createElement('code');
+                    value.textContent = options[0].text;
+                    select.after(value);
+                } else if (options.length) {
+                    const values = document.createElement('ul');
+                    values.className = 'swagger-allowed-values';
+                    values.setAttribute('role', 'list');
+                    options.forEach(option => {
+                        const item = document.createElement('li');
+                        const code = document.createElement('code');
+                        code.textContent = option.text.trim();
+                        item.append(code);
+                        values.append(item);
+                    });
+                    const expanded = options.length > 4;
+                    const wrapper = document.createElement(expanded ? 'details' : 'div');
+                    if (expanded) {
+                        const heading = document.createElement('summary');
+                        heading.className = 'swagger-values-heading';
+                        heading.textContent = 'View allowed values';
+                        const caret = document.createElement('i');
+                        caret.className = 'icon-chevron-down';
+                        caret.setAttribute('aria-hidden', 'true');
+                        heading.append(caret);
+                        wrapper.append(heading);
+                    }
+                    wrapper.append(values);
+                    select.after(wrapper);
+                }
+                select.hidden = true;
+            });
+
+            // Use plain captions where Swagger no longer has a visible control.
+            root.querySelectorAll('label[for]').forEach(label => {
+                if (!label.control || label.control.hidden) {
+                    const caption = document.createElement('span');
+                    caption.className = 'swagger-label';
+                    caption.textContent = label.textContent;
+                    label.replaceWith(caption);
+                }
+            });
+
+            // Use the API-specific footer class so the shared stylesheet hides it.
             document.querySelectorAll('#swagger-ui-task_manager .footer').forEach(function(element) {
                 element.className = 'swagger-footer';
             });
@@ -1163,15 +3303,122 @@ window.addEventListener('load', function() {
 <script>
 window.addEventListener('load', function() {
     let swaggerUi = new SwaggerUi({
-        
+
         // Swagger UI treats relative URLs as children of the current page, even for .html pages.
         url: new URL("/manual/branch-2025.2/_static/api/api-doc/tasks.json", window.location.href).href,
         dom_id: "swagger-ui-tasks",
         docExpansion: "full",
         jsonEditor: false,
-        supportedSubmitMethods: [],
+        supportedSubmitMethods: [],  // Reference only: no API request execution.
         onComplete: function() {
+            const root = document.getElementById('swagger-ui-tasks');
 
+            // Make overflowing tables keyboard-scrollable, including after a resize.
+            const tableObserver = new ResizeObserver(entries => {
+                entries.forEach(({ target }) => {
+                    if (target.scrollWidth > target.clientWidth) {
+                        target.tabIndex = 0;
+                        target.setAttribute('role', 'region');
+                    } else {
+                        target.removeAttribute('tabindex');
+                        target.removeAttribute('role');
+                    }
+                });
+            });
+            // Apply the theme's table frame after Swagger has rendered its tables.
+            root.querySelectorAll('table:not(.optionsWrapper)').forEach(table => {
+                if (table.closest('.table-wrapper') || !table.rows.length) {
+                    return;
+                }
+                const wrapper = document.createElement('div');
+                wrapper.className = 'table-wrapper';
+                const heading = table.caption || table.previousElementSibling;
+                wrapper.setAttribute('aria-label', (heading?.textContent.trim() || 'API reference') + ' table');
+                table.before(wrapper);
+                wrapper.append(table);
+                tableObserver.observe(wrapper);
+            });
+
+            // Show required flags and body examples without editable request fields.
+            root.querySelectorAll('table.parameters > tbody > tr').forEach(row => {
+                const label = row.cells[0]?.querySelector('label');
+                const valueCell = row.cells[1];
+                if (!label || !valueCell) {
+                    return;
+                }
+                if (row.cells[0].classList.contains('required')) {
+                    const marker = document.createElement('span');
+                    marker.className = 'swagger-required';
+                    marker.textContent = 'Required';
+                    label.after(marker);
+                }
+                // In read-only mode, Swagger still puts body examples in textareas.
+                valueCell.querySelectorAll('textarea.body-textarea:not([hidden])').forEach(field => {
+                    if (field.value) {
+                        let value = document.createElement('code');
+                        value.textContent = field.value;
+                        if (field.value.includes('\n')) {
+                            const block = document.createElement('pre');
+                            block.append(value);
+                            value = block;
+                        }
+                        field.after(value);
+                    }
+                    field.hidden = true;
+                });
+                if (!valueCell.children.length && valueCell.textContent.trim() === '(empty)') {
+                    valueCell.textContent = '';
+                }
+            });
+
+            // Show content types and allowed values as text; hidden controls still supply Swagger's examples.
+            root.querySelectorAll('select:not([hidden])').forEach(select => {
+                const options = Array.from(select.options).filter(option => option.value !== '' || option.text.trim());
+                const contentType = ['contentType', 'responseContentType', 'parameterContentType'].includes(select.name);
+                if (contentType && options.length === 1) {
+                    const value = document.createElement('code');
+                    value.textContent = options[0].text;
+                    select.after(value);
+                } else if (options.length) {
+                    const values = document.createElement('ul');
+                    values.className = 'swagger-allowed-values';
+                    values.setAttribute('role', 'list');
+                    options.forEach(option => {
+                        const item = document.createElement('li');
+                        const code = document.createElement('code');
+                        code.textContent = option.text.trim();
+                        item.append(code);
+                        values.append(item);
+                    });
+                    const expanded = options.length > 4;
+                    const wrapper = document.createElement(expanded ? 'details' : 'div');
+                    if (expanded) {
+                        const heading = document.createElement('summary');
+                        heading.className = 'swagger-values-heading';
+                        heading.textContent = 'View allowed values';
+                        const caret = document.createElement('i');
+                        caret.className = 'icon-chevron-down';
+                        caret.setAttribute('aria-hidden', 'true');
+                        heading.append(caret);
+                        wrapper.append(heading);
+                    }
+                    wrapper.append(values);
+                    select.after(wrapper);
+                }
+                select.hidden = true;
+            });
+
+            // Use plain captions where Swagger no longer has a visible control.
+            root.querySelectorAll('label[for]').forEach(label => {
+                if (!label.control || label.control.hidden) {
+                    const caption = document.createElement('span');
+                    caption.className = 'swagger-label';
+                    caption.textContent = label.textContent;
+                    label.replaceWith(caption);
+                }
+            });
+
+            // Use the API-specific footer class so the shared stylesheet hides it.
             document.querySelectorAll('#swagger-ui-tasks .footer').forEach(function(element) {
                 element.className = 'swagger-footer';
             });

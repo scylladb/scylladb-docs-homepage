@@ -390,13 +390,18 @@
 <p><strong>upgradesstables</strong> - Upgrades each table that is not running the latest ScyllaDB version by rewriting the SSTables.</p>
 <p>Note that this is <em>not</em> required when enabling mc format or upgrading to a newer ScyllaDB version. In these cases, ScyllaDB writes a new SSTable, either in MemTable flush or compaction, while keeping the old tables in the old format.</p>
 <p>You can specify to run this action on a specific table or keyspace or on all SSTables. Use this command when changing compression options, or encrypting/decrypting a table for encryption at rest and you want to rewrite SSTable to the new format, instead of waiting for compaction to do it for you at a later time.</p>
+<p>Without the <code class="docutils literal notranslate"><span class="pre">-a</span></code> flag, the command rewrites only SSTables in an older SSTable format version than the format the node currently writes. SSTables already in the current format are skipped, even if they use old compression or encryption settings. When to use <code class="docutils literal notranslate"><span class="pre">-a</span></code>:</p>
+<ul class="simple">
+<li><p>To convert SSTables to a newer SSTable format version, <code class="docutils literal notranslate"><span class="pre">-a</span></code> is not required.</p></li>
+<li><p>To apply changed compression options, or to encrypt or decrypt existing SSTables, use <code class="docutils literal notranslate"><span class="pre">-a</span></code>. Otherwise, SSTables already in the current format are not rewritten.</p></li>
+</ul>
 <p>Syntax:
 <code class="docutils literal notranslate"><span class="pre">nodetool</span> <span class="pre">&lt;options&gt;</span> <span class="pre">upgradesstables</span> <span class="pre">[upgrade</span> <span class="pre">target]</span></code></p>
 <p>Where:</p>
 <p><code class="docutils literal notranslate"><span class="pre">&lt;options&gt;</span></code> are the <a class="reference internal" href="../nodetool.html#nodetool-generic-options"><span class="std std-ref">Nodetool Generic Options</span></a></p>
 <p><code class="docutils literal notranslate"><span class="pre">[upgrade</span> <span class="pre">target]</span></code> indicates what you are upgrading and can be any of the following:</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">--include-all-sstables</span> <span class="pre">|</span> <span class="pre">-a</span></code> - Upgrades all SSTables by force, including those already in the new SSTable format.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--include-all-sstables</span> <span class="pre">|</span> <span class="pre">-a</span></code> - Upgrades all SSTables by force, including those already in the new SSTable format. Required to apply compression or encryption changes to existing SSTables.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">--jobs</span> <span class="pre">&lt;jobs&gt;</span> <span class="pre">|</span> <span class="pre">-j</span> <span class="pre">&lt;jobs&gt;</span></code> - Accepted for compatibility, ignored.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">keyspace-name</span></code> - Updates all SSTables for all tables in the indicated keyspace</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">table-name</span></code> - Updates all SSTables for the indicated table or tables, with each table separated by a space. To specify a table, you must include the <code class="docutils literal notranslate"><span class="pre">keyspace-name</span></code> and the <code class="docutils literal notranslate"><span class="pre">table-name</span></code> separated by a space.</p></li>
@@ -1044,7 +1049,7 @@
             
                 <div class="footer-bottom__last-updated">
                     
-                        Last updated on 27 Oct 2026.
+                        Last updated on 08 Dec 2026.
                     
                 </div>
             

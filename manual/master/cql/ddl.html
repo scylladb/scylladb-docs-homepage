@@ -673,12 +673,10 @@ with tablets enabled. Keyspaces using tablets must also remain <a class="referen
 throughout their lifetime. See <a class="reference internal" href="../architecture/tablets.html#tablets-limitations"><span class="std std-ref">Limitations and Unsupported Features</span></a>
 for details.</p>
 <p><strong>The</strong> <code class="docutils literal notranslate"><span class="pre">initial</span></code> <strong>sub-option (deprecated)</strong></p>
-<p>A good rule of thumb to calculate initial tablets is to divide the expected total storage used
-by tables in this keyspace by (<code class="docutils literal notranslate"><span class="pre">replication_factor</span></code> * 5GB). For example, if you expect a 30TB
-table and have a replication factor of 3, divide 30TB by (3*5GB) for a result of 2000. Since the
-value must be a power of two, round up to 2048.
-The calculation applies to every table in the keyspace.</p>
-<p>An example that creates a keyspace with 2048 tablets per table:</p>
+<p>Setting <code class="docutils literal notranslate"><span class="pre">initial</span></code> acts like setting the <code class="docutils literal notranslate"><span class="pre">min_tablet_count</span></code>
+<a class="reference internal" href="#cql-per-table-tablet-options"><span class="std std-ref">per-table tablet option</span></a> for every table in the keyspace.
+If a table sets its own <code class="docutils literal notranslate"><span class="pre">tablets</span></code> options, ScyllaDB uses the higher of the two tablet counts.</p>
+<p>An example that creates a keyspace with at least 2048 tablets per table:</p>
 <div class="highlight-cql notranslate"><div class="highlight"><pre><span></span><span class="k">CREATE</span> <span class="k">KEYSPACE</span> <span class="n">excalibur</span>
 <span class="k">WITH</span> <span class="n">replication</span> <span class="o">=</span> <span class="p">{</span>
     <span class="s1">'class'</span><span class="p">:</span> <span class="s1">'NetworkTopologyStrategy'</span><span class="p">,</span>
@@ -1282,6 +1280,16 @@ it is an optimization to declare a descending clustering order.</p></li>
 <td><p>inherited</p></td>
 <td><p>Time in seconds since the start of the last successful repair of a tablet of the table after which it is eligible for automatic repair. A repair restricted to some hosts or datacenters does not count, and a tablet that was never repaired is eligible immediately. <code class="docutils literal notranslate"><span class="pre">0</span></code> disables time-based automatic repair. When not set for the table, the keyspace or cluster value applies. Set to <code class="docutils literal notranslate"><span class="pre">NULL</span></code> to remove the table setting. See <a class="reference internal" href="cluster-config.html"><span class="doc">configuring a cluster with CQL</span></a>.</p></td>
 </tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">auto_repair_threshold_size_fraction</span></code></p></td>
+<td><p>simple</p></td>
+<td><p>inherited</p></td>
+<td><p>Repair a tablet of the table once the average unrepaired size of its replicas reaches this fraction of their average SSTable size, without waiting for <code class="docutils literal notranslate"><span class="pre">auto_repair_threshold_in_seconds</span></code>. Accepts a number from <code class="docutils literal notranslate"><span class="pre">0</span></code> to <code class="docutils literal notranslate"><span class="pre">1</span></code>; <code class="docutils literal notranslate"><span class="pre">0</span></code> disables the size-based trigger. When not set for the table, the keyspace or cluster value applies. Set to <code class="docutils literal notranslate"><span class="pre">NULL</span></code> to remove the table setting. See <a class="reference internal" href="cluster-config.html"><span class="doc">configuring a cluster with CQL</span></a>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">auto_repair_threshold_min_size_in_bytes</span></code></p></td>
+<td><p>simple</p></td>
+<td><p>inherited</p></td>
+<td><p>Floor below which <code class="docutils literal notranslate"><span class="pre">auto_repair_threshold_size_fraction</span></code> is not consulted for a tablet of the table, so that a nearly empty tablet is not repaired over and over for a handful of bytes. Accepts <code class="docutils literal notranslate"><span class="pre">0</span></code> or more. When not set for the table, the keyspace or cluster value applies. Set to <code class="docutils literal notranslate"><span class="pre">NULL</span></code> to remove the table setting. See <a class="reference internal" href="cluster-config.html"><span class="doc">configuring a cluster with CQL</span></a>.</p></td>
+</tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">compaction</span></code></p></td>
 <td><p>map</p></td>
 <td><p>see below</p></td>
@@ -1627,9 +1635,9 @@ If multiple tablet options are provided, ScyllaDB uses the maximum tablet count 
 If the keyspace <code class="docutils literal notranslate"><span class="pre">initial</span></code> tablets is set to zero and no <code class="docutils literal notranslate"><span class="pre">tablets</span></code> options are provided,
 ScyllaDB automatically calculates the number of tablets so that each shard would own at least one tablet replica,
 scaled up by the <code class="docutils literal notranslate"><span class="pre">tablets_initial_scale_factor</span></code> configuration option.</p>
-<p>Unlike the <code class="docutils literal notranslate"><span class="pre">initial</span></code> tablet count configured for the keyspace, ScyllaDB will not merge tablets when their
-average size drops below half the <code class="docutils literal notranslate"><span class="pre">target_tablet_size_in_bytes</span></code> if that would cause the table’s tablet count
-to go below the minimum tablet count, or the per-shard tablet-count as per the above options.
+<p>ScyllaDB will not merge tablets when their average size drops below half the <code class="docutils literal notranslate"><span class="pre">target_tablet_size_in_bytes</span></code>
+if that would cause the table’s tablet count to go below the minimum tablet count (including the keyspace
+<code class="docutils literal notranslate"><span class="pre">initial</span></code> tablets), or the per-shard tablet-count as per the above options.
 This is useful for tables that go through rapid growth and shrink cycles.
 If the table is shrunk for the long term and there are no special performance needs for the tablet, it is recommended
 to drop the tablet options or to adjust them respectively, to fit the new requirements.</p>
@@ -2458,7 +2466,7 @@ that can be truncated currently and so the <code class="docutils literal notrans
             
                 <div class="footer-bottom__last-updated">
                     
-                        Last updated on 23 Nov 2026.
+                        Last updated on 08 Dec 2026.
                     
                 </div>
             

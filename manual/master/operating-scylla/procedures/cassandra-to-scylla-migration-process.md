@@ -18,6 +18,11 @@ It involves the following high-level steps:
 #### NOTE
 steps 2 and 5 are required for Live migration only (meaning with ongoing traffic and no downtime).
 
+#### TIP
+Instead of loading SSTable files (step 4), you can use [ScyllaDB Migrator](https://migrator.docs.scylladb.com/)
+to migrate the data. ScyllaDB Migrator is a Spark-based tool that reads the data from Apache Cassandra over CQL
+and writes it to ScyllaDB. See also [ScyllaDB Migration Tools](https://docs.scylladb.com/manual/master/using-scylla/mig-tool-review.md).
+
 ![image](operating-scylla/procedures/cassandra-to-scylla-1.png)
 
 **Dual Writes:** Application logic is updated to write to both DBs

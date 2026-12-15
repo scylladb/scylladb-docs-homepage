@@ -303,13 +303,11 @@ for details.
 
 **The** ``initial`` **sub-option (deprecated)**
 
-A good rule of thumb to calculate initial tablets is to divide the expected total storage used
-by tables in this keyspace by (``replication_factor`` * 5GB). For example, if you expect a 30TB
-table and have a replication factor of 3, divide 30TB by (3*5GB) for a result of 2000. Since the
-value must be a power of two, round up to 2048.
-The calculation applies to every table in the keyspace.
+Setting ``initial`` acts like setting the ``min_tablet_count``
+:ref:`per-table tablet option <cql-per-table-tablet-options>` for every table in the keyspace.
+If a table sets its own ``tablets`` options, ScyllaDB uses the higher of the two tablet counts.
 
-An example that creates a keyspace with 2048 tablets per table::
+An example that creates a keyspace with at least 2048 tablets per table::
 
     CREATE KEYSPACE excalibur
     WITH replication = {
@@ -1005,6 +1003,14 @@ A table supports the following options:
      - simple
      - inherited
      - Time in seconds since the start of the last successful repair of a tablet of the table after which it is eligible for automatic repair. A repair restricted to some hosts or datacenters does not count, and a tablet that was never repaired is eligible immediately. ``0`` disables time-based automatic repair. When not set for the table, the keyspace or cluster value applies. Set to ``NULL`` to remove the table setting. See :doc:`configuring a cluster with CQL </cql/cluster-config>`.
+   * - ``auto_repair_threshold_size_fraction``
+     - simple
+     - inherited
+     - Repair a tablet of the table once the average unrepaired size of its replicas reaches this fraction of their average SSTable size, without waiting for ``auto_repair_threshold_in_seconds``. Accepts a number from ``0`` to ``1``; ``0`` disables the size-based trigger. When not set for the table, the keyspace or cluster value applies. Set to ``NULL`` to remove the table setting. See :doc:`configuring a cluster with CQL </cql/cluster-config>`.
+   * - ``auto_repair_threshold_min_size_in_bytes``
+     - simple
+     - inherited
+     - Floor below which ``auto_repair_threshold_size_fraction`` is not consulted for a tablet of the table, so that a nearly empty tablet is not repaired over and over for a handful of bytes. Accepts ``0`` or more. When not set for the table, the keyspace or cluster value applies. Set to ``NULL`` to remove the table setting. See :doc:`configuring a cluster with CQL </cql/cluster-config>`.
    * - ``compaction``
      - map
      - see below
@@ -1316,9 +1322,9 @@ If the keyspace ``initial`` tablets is set to zero and no ``tablets`` options ar
 ScyllaDB automatically calculates the number of tablets so that each shard would own at least one tablet replica,
 scaled up by the ``tablets_initial_scale_factor`` configuration option.
 
-Unlike the ``initial`` tablet count configured for the keyspace, ScyllaDB will not merge tablets when their
-average size drops below half the ``target_tablet_size_in_bytes`` if that would cause the table's tablet count
-to go below the minimum tablet count, or the per-shard tablet-count as per the above options.
+ScyllaDB will not merge tablets when their average size drops below half the ``target_tablet_size_in_bytes``
+if that would cause the table's tablet count to go below the minimum tablet count (including the keyspace
+``initial`` tablets), or the per-shard tablet-count as per the above options.
 This is useful for tables that go through rapid growth and shrink cycles.
 If the table is shrunk for the long term and there are no special performance needs for the tablet, it is recommended
 to drop the tablet options or to adjust them respectively, to fit the new requirements.

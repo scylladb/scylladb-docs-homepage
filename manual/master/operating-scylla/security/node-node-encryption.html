@@ -386,29 +386,32 @@
                     <section id="encryption-data-in-transit-node-to-node">
 <h1>Encryption: Data in Transit Node to Node<a class="headerlink" href="#encryption-data-in-transit-node-to-node" title="Link to this heading">¶</a></h1>
 <p>Communication between all or some nodes can be encrypted. The controlling parameter is <code class="code docutils literal notranslate"><span class="pre">server_encryption_options</span></code>.</p>
-<p>Once enabled, all communication between the nodes is transmitted over TLS/SSL.
+<p>Once enabled, all communication between the nodes is transmitted over TLS.
 The libraries used by ScyllaDB for OpenSSL are FIPS 140-2 certified.</p>
 <p>To build a self-signed certificate chain, see <a class="reference internal" href="generate-certificate.html"><span class="doc">generating a self-signed certificate chain using openssl</span></a>.</p>
 <p><strong>Procedure</strong></p>
 <ol class="arabic">
 <li><p>Configure the <code class="docutils literal notranslate"><span class="pre">internode_encryption</span></code>, under <code class="code docutils literal notranslate"><span class="pre">/etc/scylla/scylla.yaml</span></code>.</p>
 <p>Available options are:</p>
-<ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">internode_encryption</span></code> can be one of the following:</p>
 <ul>
+<li><p><code class="docutils literal notranslate"><span class="pre">internode_encryption</span></code> can be one of the following:</p>
+<ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">none</span></code> (default) - No traffic is encrypted.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">all</span></code> - Encrypts all traffic</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">dc</span></code> - Encrypts the traffic between the data centers.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rack</span></code> - Encrypts the traffic between the racks.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">transitional</span></code> - Encrypts all outgoing traffic, but allows non-encrypted incoming. Used for upgrading cluster(s) without downtime.</p></li>
 </ul>
+<p>With <code class="docutils literal notranslate"><span class="pre">dc</span></code> or <code class="docutils literal notranslate"><span class="pre">rack</span></code>, a node whose <code class="docutils literal notranslate"><span class="pre">listen_address</span></code> differs from its <code class="docutils literal notranslate"><span class="pre">broadcast_address</span></code> encrypts all its outgoing traffic,
+unless <code class="docutils literal notranslate"><span class="pre">listen_on_broadcast_address</span></code> is <code class="docutils literal notranslate"><span class="pre">true</span></code>. A node accepts an unencrypted connection only from an address
+it knows to belong to a node in the same DC (with <code class="docutils literal notranslate"><span class="pre">dc</span></code>) or the same DC and rack (with <code class="docutils literal notranslate"><span class="pre">rack</span></code>). Other nodes may not know a node’s <code class="docutils literal notranslate"><span class="pre">listen_address</span></code>.</p>
 </li>
 <li><p><code class="docutils literal notranslate"><span class="pre">certificate</span></code> - A PEM format certificate, either self-signed, or provided by a certificate authority (CA).</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">keyfile</span></code> - The corresponding PEM format key for the certificate.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">truststore</span></code> - Optional path to a PEM format certificate store of trusted CAs. If not provided, ScyllaDB will attempt to use the system trust store to authenticate certificates.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">certficate_revocation_list</span></code> - The path to a PEM-encoded certificate revocation list (CRL) - a list of issued certificates that have been revoked before their expiration date.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">require_client_auth</span></code> - Set to <code class="docutils literal notranslate"><span class="pre">True</span></code> to require client side authorization. <code class="docutils literal notranslate"><span class="pre">False</span></code> by default.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">priority_string</span></code> - Specifies session’s handshake algorithms and options to use. By default there are none.
+<li><p><code class="docutils literal notranslate"><span class="pre">priority_string</span></code> - Specifies session’s handshake algorithms and options to use. The default is <code class="docutils literal notranslate"><span class="pre">SECURE128:-VERS-ALL:+VERS-TLS1.3:-GROUP-FFDHE2048</span></code> (TLS 1.3 only).
 For information on priority strings, refer to this <a class="reference external" href="https://gnutls.org/manual/html_node/Priority-Strings.html">guide</a>.</p></li>
 </ul>
 <p>scylla.yaml example:</p>
@@ -462,7 +465,6 @@ When the files are updated, ScyllaDB reloads them and uses them for subsequent c
 <li><p><a class="reference internal" href="client-node-encryption.html"><span class="doc">Encryption Data in Transit Client to Node</span></a></p></li>
 <li><p><a class="reference internal" href="generate-certificate.html"><span class="doc">Generating a self-signed Certificate Chain Using openssl</span></a></p></li>
 <li><p><a class="reference internal" href="authorization.html"><span class="doc">Authorization</span></a></p></li>
-<li><p><a class="reference internal" href="../../troubleshooting/error-messages/invalid-ssl-prot-error.html"><span class="doc">Invalid SSL Protocol Error</span></a></p></li>
 </ul>
 </section>
 </section>
@@ -1086,7 +1088,7 @@ When the files are updated, ScyllaDB reloads them and uses them for subsequent c
             
                 <div class="footer-bottom__last-updated">
                     
-                        Last updated on 29 May 2024.
+                        Last updated on 03 Dec 2026.
                     
                 </div>
             

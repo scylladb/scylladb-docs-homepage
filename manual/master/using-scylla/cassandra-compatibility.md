@@ -56,21 +56,21 @@ Run each tool with `-h`, `--help` for full options description.
 
 ### Consistency Level (read and write)
 
-| Options                  | Support                                                                 |
-|--------------------------|-------------------------------------------------------------------------|
-| Any (Write Only)         | <i class="inline-icon icon-check" aria-hidden="true"></i>               |
-| One                      | <i class="inline-icon icon-check" aria-hidden="true"></i>               |
-| Two                      | <i class="inline-icon icon-check" aria-hidden="true"></i>               |
-| Three                    | <i class="inline-icon icon-check" aria-hidden="true"></i>               |
-| Quorum                   | <i class="inline-icon icon-check" aria-hidden="true"></i>               |
-| All                      | <i class="inline-icon icon-check" aria-hidden="true"></i>               |
-| Local One                | <i class="inline-icon icon-check" aria-hidden="true"></i>               |
-| Local Quorum             | <i class="inline-icon icon-check" aria-hidden="true"></i>               |
-| Each Quorum (Write Only) | <i class="inline-icon icon-check" aria-hidden="true"></i>               |
-| SERIAL                   | <i class="inline-icon icon-check" aria-hidden="true"></i> <sub>\*</sub> |
-| LOCAL_SERIAL             | <i class="inline-icon icon-check" aria-hidden="true"></i><sub>\*</sub>  |
+| Options                  | Support                                                                  |
+|--------------------------|--------------------------------------------------------------------------|
+| Any (Write Only)         | <i class="inline-icon icon-check" aria-hidden="true"></i>                |
+| One                      | <i class="inline-icon icon-check" aria-hidden="true"></i>                |
+| Two                      | <i class="inline-icon icon-check" aria-hidden="true"></i>                |
+| Three                    | <i class="inline-icon icon-check" aria-hidden="true"></i>                |
+| Quorum                   | <i class="inline-icon icon-check" aria-hidden="true"></i>                |
+| All                      | <i class="inline-icon icon-check" aria-hidden="true"></i>                |
+| Local One                | <i class="inline-icon icon-check" aria-hidden="true"></i>                |
+| Local Quorum             | <i class="inline-icon icon-check" aria-hidden="true"></i>                |
+| Each Quorum (Write Only) | <i class="inline-icon icon-check" aria-hidden="true"></i>                |
+| SERIAL                   | <i class="inline-icon icon-check" aria-hidden="true"></i> <sub>[1]</sub> |
+| LOCAL_SERIAL             | <i class="inline-icon icon-check" aria-hidden="true"></i> <sub>[1]</sub> |
 
-<sub>\*</sub> See [ScyllaDB LWT](https://docs.scylladb.com/manual/master/features/lwt.md).
+<sub>[1]</sub> See [ScyllaDB LWT](https://docs.scylladb.com/manual/master/features/lwt.md).
 
 ### Snitches
 
@@ -147,14 +147,14 @@ Run each tool with `-h`, `--help` for full options description.
 
 ### Indexing and Caching
 
-| Options                                                                                                               | Support                                                                 |
-|-----------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------|
-| [Secondary Index](https://docs.scylladb.com/manual/master/features/secondary-indexes.md)                              | <i class="inline-icon icon-check" aria-hidden="true"></i>               |
-| StorageAttachedIndex (SAI)                                                                                            | <i class="inline-icon icon-cancel" aria-hidden="true"></i>              |
-| [SAI for vector search](https://docs.scylladb.com/manual/master/cql/secondary-indexes.md#cassandra-sai-compatibility) | <i class="inline-icon icon-check" aria-hidden="true"></i> <sub>\*</sub> |
-| [Materialized Views](https://docs.scylladb.com/manual/master/features/materialized-views.md)                          | <i class="inline-icon icon-check" aria-hidden="true"></i>               |
+| Options                                                                                                               | Support                                                                  |
+|-----------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------|
+| [Secondary Index](https://docs.scylladb.com/manual/master/features/secondary-indexes.md)                              | <i class="inline-icon icon-check" aria-hidden="true"></i>                |
+| StorageAttachedIndex (SAI)                                                                                            | <i class="inline-icon icon-cancel" aria-hidden="true"></i>               |
+| [SAI for vector search](https://docs.scylladb.com/manual/master/cql/secondary-indexes.md#cassandra-sai-compatibility) | <i class="inline-icon icon-check" aria-hidden="true"></i> <sub>[1]</sub> |
+| [Materialized Views](https://docs.scylladb.com/manual/master/features/materialized-views.md)                          | <i class="inline-icon icon-check" aria-hidden="true"></i>                |
 
-<sub>\*</sub> SAI class name on vector columns is rewritten to native `vector_index`;
+<sub>[1]</sub> SAI class name on vector columns is rewritten to native `vector_index`;
 SAI on `ENTRIES(map)` is rewritten to a regular secondary index
 (requires `enable_cassio_compatibility: true`)
 
@@ -164,7 +164,7 @@ SAI on `ENTRIES(map)` is rewritten to a regular secondary index
 |------------------------|----------------------------------------------------------------------------------------|
 | Counters               | <i class="inline-icon icon-check" aria-hidden="true"></i>                              |
 | User Defined Types     | <i class="inline-icon icon-check" aria-hidden="true"></i>                              |
-| User Defined Functions | <i class="inline-icon icon-cancel" aria-hidden="true"></i> <sub>\*</sub>               |
+| User Defined Functions | <i class="inline-icon icon-cancel" aria-hidden="true"></i> <sub>[1]</sub>              |
 | Time to live (TTL)     | <i class="inline-icon icon-check" aria-hidden="true"></i>                              |
 | Super Column           | <i class="inline-icon icon-cancel" aria-hidden="true"></i>                             |
 | vNode Enable           | <i class="inline-icon icon-check" aria-hidden="true"></i> Default                      |
@@ -172,7 +172,7 @@ SAI on `ENTRIES(map)` is rewritten to a regular secondary index
 | Triggers               | <i class="inline-icon icon-cancel" aria-hidden="true"></i>                             |
 | Batch Requests         | <i class="inline-icon icon-check" aria-hidden="true"></i> Includes conditional updates |
 
-<sub>\*</sub>  Experimental
+<sub>[1]</sub> Experimental
 
 ## CQL Command Compatibility
 
@@ -225,14 +225,14 @@ SAI on `ENTRIES(map)` is rewritten to a regular secondary index
 
 | Feature                                                                                               | Support                                                                       |
 |-------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------|
-| [SizeTieredCompactionStrategy](https://docs.scylladb.com/manual/master/cql/compaction.md#stcs) (STCS) | <i class="inline-icon icon-check" aria-hidden="true"></i>     <sub>\*\*</sub> |
+| [SizeTieredCompactionStrategy](https://docs.scylladb.com/manual/master/cql/compaction.md#stcs) (STCS) | <i class="inline-icon icon-check" aria-hidden="true"></i>     <sub>[1]</sub>  |
 | [LeveledCompactionStrategy](https://docs.scylladb.com/manual/master/cql/compaction.md#lcs) (LCS)      | <i class="inline-icon icon-check" aria-hidden="true"></i>                     |
-| DateTieredCompactionStrategy (DTCS)                                                                   | <i class="inline-icon icon-cancel" aria-hidden="true"></i>     <sub>\*</sub>  |
+| DateTieredCompactionStrategy (DTCS)                                                                   | <i class="inline-icon icon-cancel" aria-hidden="true"></i>     <sub>[2]</sub> |
 | [TimeWindowCompactionStrategy](https://docs.scylladb.com/manual/master/cql/compaction.md#twcs) (TWCS) | <i class="inline-icon icon-check" aria-hidden="true"></i>                     |
 
-<sub>\*</sub> No longer supported. Use TimeWindowCompactionStrategy (TWCS) instead.
+<sub>[1]</sub> Deprecated. It is accepted, but it is an alias of [IncrementalCompactionStrategy](https://docs.scylladb.com/manual/master/cql/compaction.md#ics) (ICS).
 
-<sub>\*\*</sub> Deprecated. It is accepted, but it is an alias of [IncrementalCompactionStrategy](https://docs.scylladb.com/manual/master/cql/compaction.md#ics) (ICS).
+<sub>[2]</sub> No longer supported. Use TimeWindowCompactionStrategy (TWCS) instead.
 
 #### Create Table Compression
 

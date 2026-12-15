@@ -28,7 +28,9 @@ and [restoring](https://docs.scylladb.com/manual/master/operating-scylla/procedu
   Cluster configuration overrides stored at any scope (cluster, keyspace, or table) are not part of the
   `CREATE` statements; they are described by separate rows of type `cluster_config`, `keyspace_config`,
   or `table_config`, holding `ALTER CLUSTER`, `ALTER KEYSPACE`, or `ALTER TABLE` statements, which
-  follow all keyspaces.
+  follow all keyspaces. A cluster-scope option that the schema statements need, such as
+  `object_storage_endpoints`, is not in the `cluster_config` row: it is in a row of type
+  `schema_prerequisite`, which leads the output.
   See [Cluster configuration](https://docs.scylladb.com/manual/master/cql/cluster-config.md).
 * `DESCRIBE [FULL] SCHEMA WITH INTERNALS AND PASSWORDS`: aside from the information retrieved as part of the
   previous tier, the statements corresponding to restoring roles *do* contain information about their
@@ -65,6 +67,7 @@ part of it, should select rows by `keyspace_name`, `type` and `name` rather than
 | `table`                    | the keyspace      | the table                             | `CREATE TABLE`; for the CDC log table of a table with CDC enabled, an `ALTER TABLE` statement<br/>restoring the log table’s properties                                                               |
 | `index`                    | the keyspace      | the index                             | `CREATE INDEX`                                                                                                                                                                                       |
 | `view`                     | the keyspace      | the materialized view                 | `CREATE MATERIALIZED VIEW`                                                                                                                                                                           |
+| `schema_prerequisite`      | `null`            | `cluster`                             | The cluster-scope options that the schema statements need, one `ALTER CLUSTER` statement per line.<br/>A restore must execute them before the rest of the output.                                    |
 | `cluster_config`           | `null`            | `cluster`                             | The cluster configuration overrides stored at cluster scope, one `ALTER CLUSTER` statement per line.<br/>See [Cluster configuration](https://docs.scylladb.com/manual/master/cql/cluster-config.md). |
 | `keyspace_config`          | the keyspace      | the keyspace                          | The cluster configuration overrides stored at keyspace scope, one `ALTER KEYSPACE` statement per line.                                                                                               |
 | `table_config`             | the keyspace      | the table                             | The cluster configuration overrides stored at table scope, one `ALTER TABLE` statement per line.                                                                                                     |
@@ -74,7 +77,7 @@ part of it, should select rows by `keyspace_name`, `type` and `name` rather than
 | `service_level`            | `null`            | the service level                     | `CREATE SERVICE LEVEL`; for the built-in `driver` service level, an `ALTER` or `DROP` statement may<br/>follow or replace it, so there can be more than one row with the same name                   |
 | `service_level_attachment` | `null`            | the service level                     | `ATTACH SERVICE LEVEL <service level> TO <role>`                                                                                                                                                     |
 
-The rows of type `keyspace_config`, `table_config`, `role`, `grant_role`, `grant_permission`,
+The rows of type `schema_prerequisite`, `keyspace_config`, `table_config`, `role`, `grant_role`, `grant_permission`,
 `service_level` and `service_level_attachment` are emitted only with `WITH INTERNALS`. The rows of the three
 `*_config` types are the cluster configuration; they can be selected or skipped as a group, e.g. to apply the
 configuration only after the data is restored.
@@ -87,7 +90,8 @@ not be executed.
 
 The rows are emitted in an order in which the statements can be executed one after the other:
 
-1. without `WITH INTERNALS` only: the cluster-scope `cluster_config` row,
+1. without `WITH INTERNALS`: the cluster-scope `cluster_config` row; with `WITH INTERNALS`: the
+   `schema_prerequisite` row,
 2. for each keyspace, in alphabetical order: the keyspace, its user-defined types (each after the types it depends
    on), functions, aggregates and tables; each table is followed by its indexes, its materialized views and the
    `ALTER TABLE` statement of its CDC log table,
@@ -95,6 +99,11 @@ The rows are emitted in an order in which the statements can be executed one aft
    in keyspace order, each keyspace’s row before its tables’ rows,
 4. with `WITH INTERNALS` only: roles, role grants, permission grants, service levels and service level
    attachments.
+
+`ALTER CLUSTER` returns before each node applies the new value. A statement that follows the
+`schema_prerequisite` row immediately can therefore fail, e.g. `CREATE KEYSPACE` with the error
+`Endpoint ... not configured`. Execute the statement again, or wait until `system.config` shows the value
+on each node before you continue.
 
 ## Required permissions
 

@@ -447,7 +447,6 @@ More information on [SSTables](https://docs.scylladb.com/manual/master/architect
             * [“File system on /var/lib/scylla is not qualified for seastar AIO” on startup](https://docs.scylladb.com/manual/master/troubleshooting/error-messages/kb-fs-not-qualified-aio.md)
 * [“Address already in use” messages](https://docs.scylladb.com/manual/master/troubleshooting/error-messages/address-already-in-use.md)
 * [Schema Mismatch](https://docs.scylladb.com/manual/master/troubleshooting/error-messages/schema-mismatch.md)
-* [Invalid SSL Protocol](https://docs.scylladb.com/manual/master/troubleshooting/error-messages/invalid-ssl-prot-error.md)
 * [Critical disk utilization](https://docs.scylladb.com/manual/master/troubleshooting/error-messages/critical-disk-utilization.md)
 
 </div></div>
@@ -2066,6 +2065,60 @@ Do not change the `uri` of a name that a keyspace uses. ScyllaDB does not
 move the data: the sstables that it writes after the change go to the new
 address, and the sstables that are at the old address stay there.
 
+<a id="admin-object-storage-cql"></a>
+
+### Setting the endpoints with CQL
+
+You can set the endpoint list with CQL, with no change to `scylla.yaml`. The
+list is the [cluster configuration](https://docs.scylladb.com/manual/master/cql/cluster-config.md) option
+`object_storage_endpoints`. Its value is a JSON list with the same entries as
+in `scylla.yaml`, on one line:
+
+```cql
+ALTER CLUSTER WITH object_storage_endpoints =
+  '[{"name": "store", "type": "s3", "uri": "https://s3.us-east-1.amazonaws.com", "aws_region": "us-east-1"}]';
+```
+
+You can set the option for the cluster only, so every node gets the same list.
+
+Obey these rules:
+
+* The list replaces the `object_storage_endpoints` list of the
+  `scylla.yaml` of every node. ScyllaDB does not merge the two lists.
+* The value must be valid JSON. ScyllaDB stores it in a compact form, so the
+  value that `DESCRIBE` shows can have different spacing from the value
+  that you set.
+* ScyllaDB rejects a value in which an entry is not valid. Each S3 entry must
+  have `aws_region`: the `AWS_DEFAULT_REGION` of a node is not used for
+  a list that applies to all nodes.
+* ScyllaDB rejects a value in which an entry has a key that is not known or
+  that does not apply to the entry. `aws_region`, `iam_role_arn`, `port`
+  and `https` do not apply to a GCS entry. `credentials_file` does not
+  apply to an S3 entry. `port` and `https` do not apply to an entry whose
+  address is a URL, in `uri` or in `name`.
+* The `name` of an entry must not be empty, and `port` must be in the
+  range 1 to 65535.
+* `credentials_file` is a path on each node.
+* ScyllaDB rejects a list that does not have an endpoint that a keyspace
+  uses, with the type that the keyspace uses.
+* `= NULL` removes the list, and each node uses its `scylla.yaml` list
+  again. ScyllaDB rejects `= NULL` while a keyspace uses object storage,
+  because it does not examine the `scylla.yaml` lists. Set a list that has
+  the endpoints in use instead.
+
+To see the endpoints that a node uses, query `system.config` on that node:
+
+```cql
+SELECT source, value FROM system.config WHERE name = 'object_storage_endpoints';
+```
+
+`ALTER CLUSTER` returns before each node applies the new list. A
+`CREATE KEYSPACE` that names a new endpoint immediately after the
+`ALTER CLUSTER` statement can fail with `Endpoint ... not configured`.
+This also applies when you replay the output of
+`DESCRIBE SCHEMA WITH INTERNALS`. Execute the statement again, or wait
+until the query above shows the endpoint on each node.
+
 ### S3 credentials
 
 This section applies to S3 and S3-compatible endpoints. Credentials for GCS
@@ -2188,9 +2241,9 @@ internode_compression controls whether traffic between nodes is compressed.
 * rack - traffic between different racks is compressed.
 * none - nothing is compressed (default).
 
-## Configuring TLS/SSL in scylla.yaml
+## Configuring TLS in scylla.yaml
 
-ScyllaDB supports encryption between nodes and between client and node. See the ScyllaDB [ScyllaDB TLS/SSL guide:](https://docs.scylladb.com/manual/master/operating-scylla/security/index.md) for configuration settings.
+ScyllaDB supports encryption between nodes and between client and node. See the ScyllaDB [ScyllaDB TLS guide:](https://docs.scylladb.com/manual/master/operating-scylla/security/index.md) for configuration settings.
 
 <a id="cqlsh-networking"></a>
 
@@ -2749,11 +2802,6 @@ used (i.e., `require_client_auth=optional`), additionally configure
 `authenticator: PasswordAuthenticator`.
 
 ## Alternator design and implementation
-
-This section provides only a very brief introduction to Alternator’s
-design. A much more detailed document about the features of the DynamoDB
-API and how they are, or could be, implemented in ScyllaDB can be found in:
-[https://docs.google.com/document/d/1i4yjF5OSAazAY_-T8CBce9-2ykW4twx_E_Nt2zDoOVs](https://docs.google.com/document/d/1i4yjF5OSAazAY_-T8CBce9-2ykW4twx_E_Nt2zDoOVs)
 
 Almost all of Alternator’s source code (except some initialization code)
 can be found in the alternator/ subdirectory of ScyllaDB’s source code.
@@ -4266,6 +4314,117 @@ ALTER CLUSTER WITH auto_repair_threshold_in_seconds = 86400;
 To disable automatic repair by default for the whole cluster, run `ALTER CLUSTER WITH auto_repair_enabled = false`.
 A keyspace or table that stores its own `auto_repair_enabled = true` keeps automatic repair; set that
 option to `NULL` at both the keyspace and table scopes to make it follow the cluster value again.
+
+## Size-based trigger
+
+A tablet can also be repaired before its repair interval elapses, once enough of its data has
+accumulated without being repaired.
+
+The main reason to do so is read amplification. [Incremental Repair](https://docs.scylladb.com/manual/master/features/incremental-repair.md) keeps a tablet’s repaired and unrepaired SSTables apart, and
+the two sets are never compacted together, so a read has to merge across both. The more
+unrepaired data a tablet accumulates relative to what has already been repaired, the more
+SSTables a read touches. Repairing the tablet lets the two sets be compacted into one again.
+
+This matters most for overwrite-heavy and delete-heavy workloads, where the separation also
+holds back compaction itself: a newer version of a row, or a tombstone, cannot be compacted
+against the older data it supersedes while the two sit on opposite sides of the split. Setting a
+size-based threshold is recommended for such workloads. It also helps when a table takes writes
+unevenly, since a tablet that has just absorbed a large amount of new data is repaired promptly
+rather than waiting out the full interval.
+
+The trigger is on by default, at a fraction of `0.1`: ScyllaDB repairs a tablet once the
+average unrepaired size of its replicas reaches 10% of their average SSTable size. The fraction
+is set with the same per table, per keyspace or cluster-wide forms as `auto_repair_enabled`:
+
+```cql
+ALTER TABLE ks.tbl WITH auto_repair_threshold_size_fraction = 0.25;
+```
+
+Setting the fraction to `0` disables the trigger, leaving only the repair interval.
+
+A second option guards tablets that hold very little data, so that a nearly empty tablet is not
+repaired over and over for a handful of bytes:
+
+```cql
+ALTER TABLE ks.tbl WITH auto_repair_threshold_min_size_in_bytes = 10485760;
+```
+
+Below this much unrepaired data per tablet the fraction is not consulted at all, and the tablet
+waits for the repair interval or for a manual repair. It defaults to 10 MiB, as in the example
+above.
+
+Both sizes count SSTable data only. Data stored in logstor is not classified by repair, so a
+table stored in logstor has nothing for the size-based trigger to measure and is repaired on
+the repair interval alone.
+
+The two options combine with the repair interval in the usual way, so a cluster-wide interval
+can stand while one table is repaired on size alone:
+
+```cql
+ALTER CLUSTER WITH auto_repair_threshold_in_seconds = 86400;
+ALTER TABLE ks.tbl WITH auto_repair_threshold_in_seconds = 0
+                    AND auto_repair_threshold_size_fraction = 0.1;
+```
+
+The two triggers are independent, and whichever condition is met first starts the repair.
+
+#### NOTE
+Setting `auto_repair_threshold_in_seconds` to `0` disables only the time-based trigger.
+Before the size-based trigger existed, that left a table with no automatic repair at all.
+After an upgrade such a table is repaired on size, at the default fraction. To keep it out
+of automatic repair, set `auto_repair_enabled` to `false` for it, or set its
+`auto_repair_threshold_size_fraction` to `0` as well.
+
+When more tablets are due than can be repaired at once, they are repaired in order of how far
+past their threshold they are: the time since the last repair as a multiple of the repair
+interval, or the unrepaired fraction as a multiple of the size threshold, whichever is the
+larger for the tablet. A tablet far overdue on either trigger is therefore repaired first, and
+neither trigger can hold the other back indefinitely: a tablet selected by the interval
+overtakes one selected by its size once more intervals have passed since its last repair than
+the other is multiples past its fraction. The size multiple counts up to ten, which a wholly
+unrepaired tablet reaches at the default fraction of `0.1`, so a tablet is never behind the
+ones selected on size alone for more than ten intervals, however small the fraction is set. A smaller
+fraction therefore repairs a tablet sooner, but does not give it more than ten intervals of
+priority over the repair interval: with a fraction of `0.01`, every tablet that is 10%
+unrepaired or more counts the same against interval-selected tablets. Such tablets are still
+repaired in order of their unrepaired fraction among themselves. Repairs requested through
+the API come before all automatic ones.
+
+The node acting as the topology coordinator logs which trigger selected each tablet it
+schedules for automatic repair, with the tablet’s unrepaired fraction when it was selected on
+size and the multiple it was ordered by:
+
+```none
+Scheduling tablet repair tablet=<table id>:<tablet> request_type=auto_repair trigger=size unrepaired_fraction=0.231 urgency=2.310
+```
+
+Repairing a tablet resets the repair interval for it, whichever trigger started the repair —
+including one requested through the API. The next time-based repair of that tablet is
+therefore due one interval after the last repair *began*, not one interval after the last
+time-based one. A repair restricted to particular replicas with `hosts_filter` or
+`dcs_filter` is the exception: it leaves the interval untouched, since it did not repair
+every replica.
+
+A repair requested through the API with `incremental_mode=disabled` is an exception in the
+other direction. It records a repair time, so it resets the repair interval, but by design it
+does not update the tablet’s incremental repair state, so the SSTables that were unrepaired
+before it still count as unrepaired, and a tablet that was past its size threshold is selected
+by the size-based trigger again on the next round. Use
+`incremental_mode=full` for a repair that covers every SSTable *and* updates that state,
+which resets both triggers.
+
+A tablet migration does not by itself bring the size-based trigger forward: by default it
+streams the SSTable files, which keep their repaired state. With `enable_file_stream` set to
+`false`, however, the new replica is written as new, unrepaired SSTables, so about 1/RF of
+the tablet’s data is unrepaired after every migration and, unless the fraction is set above
+that or the tablet is below the size floor, the tablet is repaired right after it. SSTables loaded with load and stream are unrepaired in
+the same way, where repairing the tablets they touch soon is usually what is wanted.
+
+Both options can be set once every node in the cluster supports them, and the trigger
+additionally needs every replica of a tablet to report its unrepaired size. While a cluster is
+being upgraded, tablets with a replica on a node that does not yet report it are repaired on
+the repair interval alone. The trigger is also inactive where Incremental Repair is not available, since
+repair would not then mark any data as repaired.
 
 Automatic repair relies on [Incremental Repair](https://docs.scylladb.com/manual/master/features/incremental-repair.md) and as such it only works with [tablet](https://docs.scylladb.com/manual/master/architecture/tablets.md) tables.
 
@@ -5806,21 +5965,21 @@ Run each tool with `-h`, `--help` for full options description.
 
 ### Consistency Level (read and write)
 
-| Options                  | Support                                                                 |
-|--------------------------|-------------------------------------------------------------------------|
-| Any (Write Only)         | <i class="inline-icon icon-check" aria-hidden="true"></i>               |
-| One                      | <i class="inline-icon icon-check" aria-hidden="true"></i>               |
-| Two                      | <i class="inline-icon icon-check" aria-hidden="true"></i>               |
-| Three                    | <i class="inline-icon icon-check" aria-hidden="true"></i>               |
-| Quorum                   | <i class="inline-icon icon-check" aria-hidden="true"></i>               |
-| All                      | <i class="inline-icon icon-check" aria-hidden="true"></i>               |
-| Local One                | <i class="inline-icon icon-check" aria-hidden="true"></i>               |
-| Local Quorum             | <i class="inline-icon icon-check" aria-hidden="true"></i>               |
-| Each Quorum (Write Only) | <i class="inline-icon icon-check" aria-hidden="true"></i>               |
-| SERIAL                   | <i class="inline-icon icon-check" aria-hidden="true"></i> <sub>\*</sub> |
-| LOCAL_SERIAL             | <i class="inline-icon icon-check" aria-hidden="true"></i><sub>\*</sub>  |
+| Options                  | Support                                                                  |
+|--------------------------|--------------------------------------------------------------------------|
+| Any (Write Only)         | <i class="inline-icon icon-check" aria-hidden="true"></i>                |
+| One                      | <i class="inline-icon icon-check" aria-hidden="true"></i>                |
+| Two                      | <i class="inline-icon icon-check" aria-hidden="true"></i>                |
+| Three                    | <i class="inline-icon icon-check" aria-hidden="true"></i>                |
+| Quorum                   | <i class="inline-icon icon-check" aria-hidden="true"></i>                |
+| All                      | <i class="inline-icon icon-check" aria-hidden="true"></i>                |
+| Local One                | <i class="inline-icon icon-check" aria-hidden="true"></i>                |
+| Local Quorum             | <i class="inline-icon icon-check" aria-hidden="true"></i>                |
+| Each Quorum (Write Only) | <i class="inline-icon icon-check" aria-hidden="true"></i>                |
+| SERIAL                   | <i class="inline-icon icon-check" aria-hidden="true"></i> <sub>[1]</sub> |
+| LOCAL_SERIAL             | <i class="inline-icon icon-check" aria-hidden="true"></i> <sub>[1]</sub> |
 
-<sub>\*</sub> See [ScyllaDB LWT](https://docs.scylladb.com/manual/master/features/lwt.md).
+<sub>[1]</sub> See [ScyllaDB LWT](https://docs.scylladb.com/manual/master/features/lwt.md).
 
 ### Snitches
 
@@ -5897,14 +6056,14 @@ Run each tool with `-h`, `--help` for full options description.
 
 ### Indexing and Caching
 
-| Options                                                                                                               | Support                                                                 |
-|-----------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------|
-| [Secondary Index](https://docs.scylladb.com/manual/master/features/secondary-indexes.md)                              | <i class="inline-icon icon-check" aria-hidden="true"></i>               |
-| StorageAttachedIndex (SAI)                                                                                            | <i class="inline-icon icon-cancel" aria-hidden="true"></i>              |
-| [SAI for vector search](https://docs.scylladb.com/manual/master/cql/secondary-indexes.md#cassandra-sai-compatibility) | <i class="inline-icon icon-check" aria-hidden="true"></i> <sub>\*</sub> |
-| [Materialized Views](https://docs.scylladb.com/manual/master/features/materialized-views.md)                          | <i class="inline-icon icon-check" aria-hidden="true"></i>               |
+| Options                                                                                                               | Support                                                                  |
+|-----------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------|
+| [Secondary Index](https://docs.scylladb.com/manual/master/features/secondary-indexes.md)                              | <i class="inline-icon icon-check" aria-hidden="true"></i>                |
+| StorageAttachedIndex (SAI)                                                                                            | <i class="inline-icon icon-cancel" aria-hidden="true"></i>               |
+| [SAI for vector search](https://docs.scylladb.com/manual/master/cql/secondary-indexes.md#cassandra-sai-compatibility) | <i class="inline-icon icon-check" aria-hidden="true"></i> <sub>[1]</sub> |
+| [Materialized Views](https://docs.scylladb.com/manual/master/features/materialized-views.md)                          | <i class="inline-icon icon-check" aria-hidden="true"></i>                |
 
-<sub>\*</sub> SAI class name on vector columns is rewritten to native `vector_index`;
+<sub>[1]</sub> SAI class name on vector columns is rewritten to native `vector_index`;
 SAI on `ENTRIES(map)` is rewritten to a regular secondary index
 (requires `enable_cassio_compatibility: true`)
 
@@ -5914,7 +6073,7 @@ SAI on `ENTRIES(map)` is rewritten to a regular secondary index
 |------------------------|----------------------------------------------------------------------------------------|
 | Counters               | <i class="inline-icon icon-check" aria-hidden="true"></i>                              |
 | User Defined Types     | <i class="inline-icon icon-check" aria-hidden="true"></i>                              |
-| User Defined Functions | <i class="inline-icon icon-cancel" aria-hidden="true"></i> <sub>\*</sub>               |
+| User Defined Functions | <i class="inline-icon icon-cancel" aria-hidden="true"></i> <sub>[1]</sub>              |
 | Time to live (TTL)     | <i class="inline-icon icon-check" aria-hidden="true"></i>                              |
 | Super Column           | <i class="inline-icon icon-cancel" aria-hidden="true"></i>                             |
 | vNode Enable           | <i class="inline-icon icon-check" aria-hidden="true"></i> Default                      |
@@ -5922,7 +6081,7 @@ SAI on `ENTRIES(map)` is rewritten to a regular secondary index
 | Triggers               | <i class="inline-icon icon-cancel" aria-hidden="true"></i>                             |
 | Batch Requests         | <i class="inline-icon icon-check" aria-hidden="true"></i> Includes conditional updates |
 
-<sub>\*</sub>  Experimental
+<sub>[1]</sub> Experimental
 
 ## CQL Command Compatibility
 
@@ -5975,14 +6134,14 @@ SAI on `ENTRIES(map)` is rewritten to a regular secondary index
 
 | Feature                                                                                               | Support                                                                       |
 |-------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------|
-| [SizeTieredCompactionStrategy](https://docs.scylladb.com/manual/master/cql/compaction.md#stcs) (STCS) | <i class="inline-icon icon-check" aria-hidden="true"></i>     <sub>\*\*</sub> |
+| [SizeTieredCompactionStrategy](https://docs.scylladb.com/manual/master/cql/compaction.md#stcs) (STCS) | <i class="inline-icon icon-check" aria-hidden="true"></i>     <sub>[1]</sub>  |
 | [LeveledCompactionStrategy](https://docs.scylladb.com/manual/master/cql/compaction.md#lcs) (LCS)      | <i class="inline-icon icon-check" aria-hidden="true"></i>                     |
-| DateTieredCompactionStrategy (DTCS)                                                                   | <i class="inline-icon icon-cancel" aria-hidden="true"></i>     <sub>\*</sub>  |
+| DateTieredCompactionStrategy (DTCS)                                                                   | <i class="inline-icon icon-cancel" aria-hidden="true"></i>     <sub>[2]</sub> |
 | [TimeWindowCompactionStrategy](https://docs.scylladb.com/manual/master/cql/compaction.md#twcs) (TWCS) | <i class="inline-icon icon-check" aria-hidden="true"></i>                     |
 
-<sub>\*</sub> No longer supported. Use TimeWindowCompactionStrategy (TWCS) instead.
+<sub>[1]</sub> Deprecated. It is accepted, but it is an alias of [IncrementalCompactionStrategy](https://docs.scylladb.com/manual/master/cql/compaction.md#ics) (ICS).
 
-<sub>\*\*</sub> Deprecated. It is accepted, but it is an alias of [IncrementalCompactionStrategy](https://docs.scylladb.com/manual/master/cql/compaction.md#ics) (ICS).
+<sub>[2]</sub> No longer supported. Use TimeWindowCompactionStrategy (TWCS) instead.
 
 #### Create Table Compression
 
@@ -6099,6 +6258,11 @@ It involves the following high-level steps:
 
 #### NOTE
 steps 2 and 5 are required for Live migration only (meaning with ongoing traffic and no downtime).
+
+#### TIP
+Instead of loading SSTable files (step 4), you can use [ScyllaDB Migrator](https://migrator.docs.scylladb.com/)
+to migrate the data. ScyllaDB Migrator is a Spark-based tool that reads the data from Apache Cassandra over CQL
+and writes it to ScyllaDB. See also [ScyllaDB Migration Tools](https://docs.scylladb.com/manual/master/using-scylla/mig-tool-review.md).
 
 ![image](operating-scylla/procedures/cassandra-to-scylla-1.png)
 
@@ -9718,12 +9882,12 @@ The command starts a task and waits for its completion. With `--nowait` it print
 # Encryption: Data in Transit Client to Node
 
 Follow the procedures below to enable a client to node encryption.
-Once enabled, all communication between the client and the node is transmitted over TLS/SSL.
+Once enabled, all communication between the client and the node is transmitted over TLS.
 The libraries used by ScyllaDB for OpenSSL are FIPS 140-2 enabled.
 
 ## Workflow
 
-Each ScyllaDB node needs to be enabled for TLS/SSL encryption separately. Repeat this procedure for each node.
+Each ScyllaDB node needs to be enabled for TLS encryption separately. Repeat this procedure for each node.
 
 1. [Configure the Node]()
 2. [Validate the Clients]()
@@ -9769,7 +9933,6 @@ If you are working on a new cluster skip steps 1 & 2.
        truststore: <path to a PEM-encoded trust store> (optional)
        certficate_revocation_list: <path to a PEM-encoded CRL file> (optional)
        require_client_auth: ...
-       priority_string: SECURE128:-VERS-TLS1.0:-VERS-TLS1.1
    ```
 4. Start ScyllaDB:
 
@@ -9789,8 +9952,9 @@ If you are working on a new cluster skip steps 1 & 2.
 You can use the **Priority String** to control the require TLS version, Strength and more
 For Priority string syntax and options see [gnutls manual](https://gnutls.org/manual/html_node/Priority-Strings.html)
 
-For example, to disable TLS1.1 or lower, with minimum 128 bit security, use a prio string of SECURE128:-VERS-TLS1.0:-VERS-TLS1.1
-To enable 128-bit and 192-bit secure ciphers, while disabling all TLS versions except TLS 1.2 & TLS 1.3,  use a prio string of SECURE128:+SECURE192:-VERS-ALL:+VERS-TLS1.2:+VERS-TLS1.3
+* The default is `SECURE128:-VERS-ALL:+VERS-TLS1.3:-GROUP-FFDHE2048`: TLS 1.3 only, with minimum 128 bit security.
+* To also allow TLS 1.2 for clients that lack TLS 1.3, use `SECURE128:-VERS-ALL:+VERS-TLS1.2:+VERS-TLS1.3:-GROUP-FFDHE2048:-RSA:-DHE-RSA`.
+* For a CNSA-style profile (AES-256-GCM, P-384 or stronger key exchange, SHA-384 or stronger signatures; certificates must use P-384 or RSA-3072 or larger keys), use `SECURE128:-VERS-ALL:+VERS-TLS1.3:-CIPHER-ALL:+AES-256-GCM:-GROUP-ALL:+GROUP-SECP384R1:+GROUP-SECP521R1:-SIGN-ALL:+SIGN-RSA-PSS-RSAE-SHA384:+SIGN-RSA-PSS-RSAE-SHA512:+SIGN-ECDSA-SECP384R1-SHA384:+SIGN-ECDSA-SECP521R1-SHA512`.
 
 ## Validate the Clients
 
@@ -10299,6 +10463,11 @@ with the cluster row first:
  ks            | table_config    | t       | ALTER TABLE ks.t WITH auto_repair_enabled = true;
 ```
 
+An option that a schema statement needs is not in these rows. `object_storage_endpoints` is the
+only one: `CREATE KEYSPACE` with object storage fails for an endpoint that is not in the list. Its
+`ALTER CLUSTER` statement is in a row of type `schema_prerequisite`, which leads the output, so
+that a restore that applies the configuration rows late, or skips them, still executes it first.
+
 `DESCRIBE KEYSPACE ... WITH INTERNALS` and `DESCRIBE TABLE ... WITH INTERNALS` also emit only
 stored values, without comments, but as properties of the `CREATE` statements.
 
@@ -10371,22 +10540,24 @@ SELECT value FROM system.scylla_local WHERE key = 'initial_cluster_config';
 
 ## Available options
 
-| Option                                                           | Type    | Scopes                                  | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-|------------------------------------------------------------------|---------|-----------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `auto_repair_enabled`                                            | boolean | `CLUSTER`, `KEYSPACE`, `TABLE`          | Enable [automatic repair](https://docs.scylladb.com/manual/master/features/automatic-repair.md) for tablet-based tables. Default:<br/>`false`. Until the deprecated `auto_repair_enabled_default` option is removed, a node<br/>that sets it in `scylla.yaml` uses that value when no scope sets this option.                                                                                                                                                                                                                                                             |
-| `auto_repair_threshold_in_seconds`                               | integer | `CLUSTER`, `KEYSPACE`, `TABLE`          | Time in seconds since the start of the last successful repair of a tablet after which it is<br/>eligible for automatic repair. A repair restricted to some hosts or datacenters does not count,<br/>and a tablet that was never repaired is eligible immediately. Must be `0` or greater;<br/>`0` disables time-based automatic repair. Default: `86400`. Until the deprecated<br/>`auto_repair_threshold_default_in_seconds` option is removed, a node that sets it in<br/>`scylla.yaml` uses that value when no scope sets this option.                                 |
-| `repair_hints_batchlog_flush_discard_unreplayed_hints`           | boolean | `CLUSTER`                               | A repair of a table with `tombstone_gc` in `repair` mode waits for the hints written<br/>before it to be sent, and records no repair time if that times out. With this option on,<br/>such a timeout discards those hints, so that the next repair does not wait for them again.<br/>This drops every regular hint on the node, for all tables and destinations; a write<br/>acknowledged at consistency level `ANY` that only hints hold is lost. Hints for<br/>materialized views are never discarded. Default: `true`, in effect once every node knows<br/>the option. |
-| `tablet_repair_max_shards_percent`                               | integer | `CLUSTER`, `DATACENTER`, `RACK`, `NODE` | The maximum number of tablet repairs a node takes part in at the same time, as the repair<br/>master or a follower, as a percentage of the node’s shard count. The result is rounded down<br/>and at least one tablet repair per node is allowed. Applies to user-requested and automatic<br/>tablet repair. Accepts `1` to `100`. Default: `100`, no per-node limit: each shard can<br/>take part in one tablet repair.                                                                                                                                                  |
-| `auto_scrub_period_seconds`                                      | integer | `CLUSTER`, `KEYSPACE`, `TABLE`          | Schedule every sstable written or validated more than this many seconds ago for scrub.<br/>Accepts `0` or `3600` to `4294967295`. Default: `0`. `0` disables automatic scrub<br/>at that scope even if a broader scope enabled it, whereas `NULL` removes the value and<br/>falls back to the broader scope. See<br/>[Automatic Scrub](https://docs.scylladb.com/manual/master/operating-scylla/procedures/maintenance/automatic-scrub.md).                                                                                                                               |
-| `repair_hints_batchlog_flush_timeout_in_seconds`                 | integer | `CLUSTER`                               | A repair of a table with `tombstone_gc` in `repair` mode first asks every node to flush<br/>its hints and replay its batchlog, and gives up on a node that has not finished within this<br/>many seconds. Raise it when nodes accumulate hints faster than they can replay them within<br/>the default, for example after a node stayed down for a long time. Must be between `1`<br/>and `315360000` (ten years). Default: `300`, in effect once every node runs a version<br/>that knows the option.                                                                    |
-| `max_type_nesting`                                               | integer | `CLUSTER`                               | Maximum nesting depth of a type in a client statement. Collections, tuples, vectors and<br/>user types each add a level. Accepts `1` to `4294967295`. Default: `32`.<br/>Raise the limit only for an existing schema with deeper types, and only to the depth of<br/>those types. A type nested much deeper can crash a node.                                                                                                                                                                                                                                             |
-| `lsa_background_reclaim_goal_in_mb`                              | integer | `CLUSTER`, `DATACENTER`, `RACK`, `NODE` | Amount of free memory per shard, in MiB, which the background memory reclaimer tries to<br/>maintain, so that allocations do not have to reclaim memory synchronously. Must be `0` or<br/>greater; a value above the shard’s memory is capped at it. `0` disables background<br/>reclaiming. Default: `60`.                                                                                                                                                                                                                                                               |
-| `compaction_controller`                                          | text    | `CLUSTER`                               | Which controller sets the shares of regular compaction: `backlog_proportional` sets<br/>them from the compaction backlog, `rate_matching` so that compaction keeps up with<br/>the work ingestion creates. Every node switches as soon as the value changes.<br/>Default: `backlog_proportional`. A new cluster created with the installed<br/>`initial-cluster-config.cql` starts with `rate_matching`, see [Configuring a new cluster before it starts](#cql-cluster-config-initial).                                                                                   |
-| `compaction_rate_matching_controller_shadow_mode`                | boolean | `CLUSTER`                               | For testing the `rate_matching` compaction controller only. While the<br/>`backlog_proportional` controller sets the shares of regular compaction, also run the<br/>`rate_matching` one, without setting them, and log the shares it would set and what led<br/>to them. Default: `false`.                                                                                                                                                                                                                                                                                |
-| `compaction_rate_matching_controller_rate_window_in_seconds`     | integer | `CLUSTER`                               | The window, in seconds, over which the rate-matching compaction controller averages the<br/>flushes and compactions its target is based on. A longer window smooths out bursts of<br/>flushes, but follows a change in the workload more slowly. Applies to the compaction<br/>groups created after it changes. Range: at least 60. Default: `1800`.                                                                                                                                                                                                                      |
-| `compaction_rate_matching_controller_achieved_window_in_seconds` | integer | `CLUSTER`                               | The window, in seconds, over which the rate-matching compaction controller averages the<br/>rate regular compaction runs at, which it compares with its target. Shorter than the<br/>rate window, so the comparison uses what compaction does now. Applies to the compaction<br/>groups created after it changes. Range: at least 60. Default: `300`.                                                                                                                                                                                                                     |
-| `compaction_rate_matching_controller_responsiveness`             | float   | `CLUSTER`                               | How strongly each update of the rate-matching compaction controller moves the shares of<br/>regular compaction toward its target: it scales them by<br/>(target rate / achieved rate)^responsiveness. Lower values move the shares more<br/>gradually. Range: greater than 0, at most 1. Default: `0.3`.                                                                                                                                                                                                                                                                  |
-| `compaction_rate_matching_controller_max_step`                   | float   | `CLUSTER`                               | The most the rate-matching compaction controller can change the shares of regular<br/>compaction by in one update, as a factor, either way. Range: greater than 1.<br/>Default: `2`.                                                                                                                                                                                                                                                                                                                                                                                      |
+| Option                                                           | Type           | Scopes                                  | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+|------------------------------------------------------------------|----------------|-----------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `auto_repair_enabled`                                            | boolean        | `CLUSTER`, `KEYSPACE`, `TABLE`          | Enable [automatic repair](https://docs.scylladb.com/manual/master/features/automatic-repair.md) for tablet-based tables. Default:<br/>`false`. Until the deprecated `auto_repair_enabled_default` option is removed, a node<br/>that sets it in `scylla.yaml` uses that value when no scope sets this option.                                                                                                                                                                                                                                                             |
+| `auto_repair_threshold_in_seconds`                               | integer        | `CLUSTER`, `KEYSPACE`, `TABLE`          | Time in seconds since the start of the last successful repair of a tablet after which it is<br/>eligible for automatic repair. A repair restricted to some hosts or datacenters does not count,<br/>and a tablet that was never repaired is eligible immediately. Must be `0` or greater;<br/>`0` disables time-based automatic repair. Default: `86400`. Until the deprecated<br/>`auto_repair_threshold_default_in_seconds` option is removed, a node that sets it in<br/>`scylla.yaml` uses that value when no scope sets this option.                                 |
+| `auto_repair_threshold_size_fraction`                            | floating point | `CLUSTER`, `KEYSPACE`, `TABLE`          | Repair a tablet once the average unrepaired size of its replicas reaches this fraction of<br/>their average SSTable size, without waiting for `auto_repair_threshold_in_seconds`. Accepts<br/>a number from `0` to `1`; `0` disables the size-based trigger. Default: `0.1`. See<br/>[automatic repair](https://docs.scylladb.com/manual/master/features/automatic-repair.md).                                                                                                                                                                                            |
+| `auto_repair_threshold_min_size_in_bytes`                        | integer        | `CLUSTER`, `KEYSPACE`, `TABLE`          | Floor below which `auto_repair_threshold_size_fraction` is not consulted, so that a nearly<br/>empty tablet is not repaired over and over for a handful of bytes. A tablet holding less<br/>unrepaired data than this waits for the repair interval or for a manual repair. Accepts `0`<br/>or more. Default: `10485760` (10 MiB).                                                                                                                                                                                                                                        |
+| `repair_hints_batchlog_flush_discard_unreplayed_hints`           | boolean        | `CLUSTER`                               | A repair of a table with `tombstone_gc` in `repair` mode waits for the hints written<br/>before it to be sent, and records no repair time if that times out. With this option on,<br/>such a timeout discards those hints, so that the next repair does not wait for them again.<br/>This drops every regular hint on the node, for all tables and destinations; a write<br/>acknowledged at consistency level `ANY` that only hints hold is lost. Hints for<br/>materialized views are never discarded. Default: `true`, in effect once every node knows<br/>the option. |
+| `tablet_repair_max_shards_percent`                               | integer        | `CLUSTER`, `DATACENTER`, `RACK`, `NODE` | The maximum number of tablet repairs a node takes part in at the same time, as the repair<br/>master or a follower, as a percentage of the node’s shard count. The result is rounded down<br/>and at least one tablet repair per node is allowed. Applies to user-requested and automatic<br/>tablet repair. Accepts `1` to `100`. Default: `100`, no per-node limit: each shard can<br/>take part in one tablet repair.                                                                                                                                                  |
+| `auto_scrub_period_seconds`                                      | integer        | `CLUSTER`, `KEYSPACE`, `TABLE`          | Schedule every sstable written or validated more than this many seconds ago for scrub.<br/>Accepts `0` or `3600` to `4294967295`. Default: `0`. `0` disables automatic scrub<br/>at that scope even if a broader scope enabled it, whereas `NULL` removes the value and<br/>falls back to the broader scope. See<br/>[Automatic Scrub](https://docs.scylladb.com/manual/master/operating-scylla/procedures/maintenance/automatic-scrub.md).                                                                                                                               |
+| `repair_hints_batchlog_flush_timeout_in_seconds`                 | integer        | `CLUSTER`                               | A repair of a table with `tombstone_gc` in `repair` mode first asks every node to flush<br/>its hints and replay its batchlog, and gives up on a node that has not finished within this<br/>many seconds. Raise it when nodes accumulate hints faster than they can replay them within<br/>the default, for example after a node stayed down for a long time. Must be between `1`<br/>and `315360000` (ten years). Default: `300`, in effect once every node runs a version<br/>that knows the option.                                                                    |
+| `max_type_nesting`                                               | integer        | `CLUSTER`                               | Maximum nesting depth of a type in a client statement. Collections, tuples, vectors and<br/>user types each add a level. Accepts `1` to `4294967295`. Default: `32`.<br/>Raise the limit only for an existing schema with deeper types, and only to the depth of<br/>those types. A type nested much deeper can crash a node.                                                                                                                                                                                                                                             |
+| `lsa_background_reclaim_goal_in_mb`                              | integer        | `CLUSTER`, `DATACENTER`, `RACK`, `NODE` | Amount of free memory per shard, in MiB, which the background memory reclaimer tries to<br/>maintain, so that allocations do not have to reclaim memory synchronously. Must be `0` or<br/>greater; a value above the shard’s memory is capped at it. `0` disables background<br/>reclaiming. Default: `60`.                                                                                                                                                                                                                                                               |
+| `compaction_controller`                                          | text           | `CLUSTER`                               | Which controller sets the shares of regular compaction: `backlog_proportional` sets<br/>them from the compaction backlog, `rate_matching` so that compaction keeps up with<br/>the work ingestion creates. Every node switches as soon as the value changes.<br/>Default: `backlog_proportional`. A new cluster created with the installed<br/>`initial-cluster-config.cql` starts with `rate_matching`, see [Configuring a new cluster before it starts](#cql-cluster-config-initial).                                                                                   |
+| `compaction_rate_matching_controller_shadow_mode`                | boolean        | `CLUSTER`                               | For testing the `rate_matching` compaction controller only. While the<br/>`backlog_proportional` controller sets the shares of regular compaction, also run the<br/>`rate_matching` one, without setting them, and log the shares it would set and what led<br/>to them. Default: `false`.                                                                                                                                                                                                                                                                                |
+| `compaction_rate_matching_controller_rate_window_in_seconds`     | integer        | `CLUSTER`                               | The window, in seconds, over which the rate-matching compaction controller averages the<br/>flushes and compactions its target is based on. A longer window smooths out bursts of<br/>flushes, but follows a change in the workload more slowly. Applies to the compaction<br/>groups created after it changes. Range: at least 60. Default: `1800`.                                                                                                                                                                                                                      |
+| `compaction_rate_matching_controller_achieved_window_in_seconds` | integer        | `CLUSTER`                               | The window, in seconds, over which the rate-matching compaction controller averages the<br/>rate regular compaction runs at, which it compares with its target. Shorter than the<br/>rate window, so the comparison uses what compaction does now. Applies to the compaction<br/>groups created after it changes. Range: at least 60. Default: `300`.                                                                                                                                                                                                                     |
+| `compaction_rate_matching_controller_responsiveness`             | float          | `CLUSTER`                               | How strongly each update of the rate-matching compaction controller moves the shares of<br/>regular compaction toward its target: it scales them by<br/>(target rate / achieved rate)^responsiveness. Lower values move the shares more<br/>gradually. Range: greater than 0, at most 1. Default: `0.3`.                                                                                                                                                                                                                                                                  |
+| `compaction_rate_matching_controller_max_step`                   | float          | `CLUSTER`                               | The most the rate-matching compaction controller can change the shares of regular<br/>compaction by in one update, as a factor, either way. Range: greater than 1.<br/>Default: `2`.                                                                                                                                                                                                                                                                                                                                                                                      |
 
 <a id="cql-cluster-config-yaml-options"></a>
 
@@ -10403,9 +10574,10 @@ node’s own value on every node it applies to:
   first set through CQL. A `scylla.yaml` change made while the value was stored is not applied
   until the next `scylla.yaml` reload or restart.
 
-| Option                   | Type    | Scopes    | Description                                                                                                                                                                                                                                                                                               |
-|--------------------------|---------|-----------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `tablets_per_shard_goal` | integer | `CLUSTER` | The goal for the maximum number of tablet replicas per shard that the tablet load balancer<br/>tries to keep; see [Tablets](https://docs.scylladb.com/manual/master/architecture/tablets.md). Range: 1 to 4294967295. Without<br/>a stored value, each node uses its `scylla.yaml` value (default `100`). |
+| Option                     | Type    | Scopes    | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+|----------------------------|---------|-----------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `tablets_per_shard_goal`   | integer | `CLUSTER` | The goal for the maximum number of tablet replicas per shard that the tablet load balancer<br/>tries to keep; see [Tablets](https://docs.scylladb.com/manual/master/architecture/tablets.md). Range: 1 to 4294967295. Without<br/>a stored value, each node uses its `scylla.yaml` value (default `100`).                                                                                                                                                                                                                                                                                                                                                                                      |
+| `object_storage_endpoints` | text    | `CLUSTER` | The object storage endpoints the nodes can use, as a JSON list of the entries that<br/>`scylla.yaml` takes, on one line and at most 4096 bytes long. The value must be valid<br/>JSON; it is stored in a compact form, so the stored value can differ from the one given in<br/>spacing. An entry with an unknown key, or with a key that does not apply to it, rejects<br/>the statement. The list replaces the<br/>`scylla.yaml` list of every node as a whole; entries are not merged. See<br/>[Configuring Object Storage](https://docs.scylladb.com/manual/master/operating-scylla/admin.md#admin-object-storage-cql). Without a stored value, each<br/>node uses its `scylla.yaml` list. |
 
 
 # cluster-platform-migration.md
@@ -12115,6 +12287,21 @@ DynamoDB guarantees that the expiration delay will be less than 48 hours
 In Alternator, the expiration delay is configurable - it can be set
 with the `--alternator-ttl-period-in-seconds` configuration option.
 The default is 24 hours.
+
+Like in DynamoDB, an item which has expired but was not deleted yet can
+still be read and written. Alternator deletes expired items in the
+background, without isolation from concurrent writes to them, so a write
+made while an item is being deleted may partly survive: usually, what
+the write wrote survives the deletion, but the item’s older attributes
+may be deleted. For example, a `PutItem` which replaces the expired item
+keeps its whole new item, but an `UpdateItem` may keep only the
+attributes it wrote. But a write made more than about a second after
+Alternator read the expired item, if Alternator deletes the item even
+later, may be deleted with it.
+An `UpdateItem` which needs to read the item to update it (e.g.,
+deleting elements from a set) also keeps the item’s expiration time, so
+if it was still expired, what remains of the item is deleted by the next
+expiration scan.
 
 ## Scan ordering
 
@@ -13905,6 +14092,7 @@ through CQL and are automatically applied by all nodes in the cluster. See
 
 > Options for encrypted connections to the vector store. These options are used for HTTPS URIs in \`vector_store_primary_uri\` and \`vector_store_secondary_uri\`. The available options are:
 > : * truststore: (Default: <not set, use system truststore>) Location of the truststore containing the trusted certificate for authenticating remote servers.
+>   * priority_string: (Default: SECURE128:-VERS-ALL:+VERS-TLS1.3:-GROUP-FFDHE2048, i.e. TLS 1.3 only) GnuTLS priority string controlling TLS algorithms used/allowed.
 
 > * **Type:** `string_map`
 > * **Default value:** `{}`
@@ -14009,7 +14197,7 @@ through CQL and are automatically applied by all nodes in the cluster. See
 >   <br/>
 >   The advanced settings are:
 >   <br/>
->   * priority_string: (Default: not set, use default) GnuTLS priority string controlling TLS algorithms used/allowed.
+>   * priority_string: (Default: SECURE128:-VERS-ALL:+VERS-TLS1.3:-GROUP-FFDHE2048, i.e. TLS 1.3 only) GnuTLS priority string controlling TLS algorithms used/allowed.
 >   * require_client_auth: (Default: false) Controls peer certificate verification. Valid values: true (require a peer certificate), false (no peer certificate), optional (request but do not require a peer certificate).
 >   <br/>
 >   Related information: Node-to-node encryption
@@ -14031,7 +14219,7 @@ through CQL and are automatically applied by all nodes in the cluster. See
 >   <br/>
 >   The advanced settings are:
 >   <br/>
->   * priority_string: (Default: not set, use default) GnuTLS priority string controlling TLS algorithms used/allowed.
+>   * priority_string: (Default: SECURE128:-VERS-ALL:+VERS-TLS1.3:-GROUP-FFDHE2048, i.e. TLS 1.3 only) GnuTLS priority string controlling TLS algorithms used/allowed.
 >   * require_client_auth: (Default: false) Controls client certificate verification. Valid values: true (require a client certificate), false (no client certificate), optional (request but do not require a client certificate; clients may authenticate via certificate or fall back to other mechanisms, e.g., password for CQL CertificateOrPasswordAuthenticator).
 >   * enable_session_tickets: (Default: true) Enables or disables TLS1.3 session tickets.
 >   <br/>
@@ -14052,7 +14240,7 @@ through CQL and are automatically applied by all nodes in the cluster. See
 >   <br/>
 >   The advanced settings are:
 >   <br/>
->   * priority_string: GnuTLS priority string controlling TLS algorithms used/allowed.
+>   * priority_string: (Default: SECURE128:-VERS-ALL:+VERS-TLS1.3:-GROUP-FFDHE2048, i.e. TLS 1.3 only) GnuTLS priority string controlling TLS algorithms used/allowed.
 >   * require_client_auth: (Default: false) Controls client certificate verification. Valid values: true (require a client certificate), false (no client certificate), optional (request but do not require a client certificate; clients may authenticate via certificate or fall back to SigV4 signatures in requests).
 >   * enable_session_tickets: (Default: true) Enables or disables TLS1.3 session tickets.
 
@@ -16991,7 +17179,8 @@ Cloud Storage.
 
 #### IMPORTANT
 `endpoint` must be **character-for-character identical** to the `name` of an
-endpoint configured in `scylla.yaml`. The lookup is an exact string match, so
+endpoint configured in `scylla.yaml` or in the `object_storage_endpoints`
+cluster configuration option. The lookup is an exact string match, so
 `https://s3.us-east-1.amazonaws.com` and `https://s3.us-east-1.amazonaws.com:443`
 are different endpoints even though they describe the same server. If the value
 does not match a configured endpoint, `CREATE KEYSPACE` fails with a
@@ -19153,13 +19342,11 @@ for details.
 
 **The** `initial` **sub-option (deprecated)**
 
-A good rule of thumb to calculate initial tablets is to divide the expected total storage used
-by tables in this keyspace by (`replication_factor` \* 5GB). For example, if you expect a 30TB
-table and have a replication factor of 3, divide 30TB by (3\*5GB) for a result of 2000. Since the
-value must be a power of two, round up to 2048.
-The calculation applies to every table in the keyspace.
+Setting `initial` acts like setting the `min_tablet_count`
+[per-table tablet option](#cql-per-table-tablet-options) for every table in the keyspace.
+If a table sets its own `tablets` options, ScyllaDB uses the higher of the two tablet counts.
 
-An example that creates a keyspace with 2048 tablets per table:
+An example that creates a keyspace with at least 2048 tablets per table:
 
 ```cql
 CREATE KEYSPACE excalibur
@@ -19794,25 +19981,27 @@ has three visible consequences:
 
 A table supports the following options:
 
-| Option                             | Kind   | Default      | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-|------------------------------------|--------|--------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `comment`                          | simple | none         | A free-form, human-readable comment.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `speculative_retry`                | simple | 99PERCENTILE | [Speculative retry options](#speculative-retry-options)                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `gc_grace_seconds`                 | simple | 864000       | Time to wait before garbage collecting tombstones (deletion markers). See [Tombstones GC options](#ddl-tombstones-gc).                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `tombstone_gc`                     | mode   | see below    | The mode of garbage collecting tombstones. See [Tombstones GC options](#ddl-tombstones-gc).                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `bloom_filter_fp_chance`           | simple | 0.01         | The target probability of false-positive of the sstable bloom filters. Sstable bloom filters will be sized to provide the provided probability (thus lowering this value impact the size of bloom filters in-memory and on-disk).                                                                                                                                                                                                                                                                                                   |
-| `default_time_to_live`             | simple | 0            | The default expiration time (“TTL”) in seconds for a table.                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `memtable_flush_period_in_ms`      | simple | 0            | Flush the memtables associated with this table if they were not flushed for `memtable_flush_period_in_ms` milliseconds. When set to `0`, periodic flush is disabled. Cannot set to values lower than `60000` (1 minute). Default: `0`.                                                                                                                                                                                                                                                                                              |
-| `min_index_interval`               | simple | 128          | Minimum gap between summary entries: ScyllaDB will create summary entries with at least this amount of partitions between them. Controls the maximums density of the summary.                                                                                                                                                                                                                                                                                                                                                       |
-| `max_index_interval`               | simple | 2048         | Not implemented (option value is ignored).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `auto_repair_enabled`              | simple | inherited    | Enable automatic repair for tablet-based tables. When not set for the table, the keyspace or cluster value applies. Set to `NULL` to remove the table setting. See [configuring a cluster with CQL](https://docs.scylladb.com/manual/master/cql/cluster-config.md).                                                                                                                                                                                                                                                                 |
-| `auto_repair_threshold_in_seconds` | simple | inherited    | Time in seconds since the start of the last successful repair of a tablet of the table after which it is eligible for automatic repair. A repair restricted to some hosts or datacenters does not count, and a tablet that was never repaired is eligible immediately. `0` disables time-based automatic repair. When not set for the table, the keyspace or cluster value applies. Set to `NULL` to remove the table setting. See [configuring a cluster with CQL](https://docs.scylladb.com/manual/master/cql/cluster-config.md). |
-| `compaction`                       | map    | see below    | [Compaction options](#cql-compaction-options)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `compression`                      | map    | see below    | [Compression options](#cql-compression-options)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `caching`                          | map    | see below    | [Caching Options](#cql-caching-options)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `cdc`                              | map    | see below    | [CDC Options](#cdc-options)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `tablet_options`                   | map    | see below    | [Per-table tablet options](#cql-per-table-tablet-options)                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `large_data_guardrails_enabled`    | simple | `false`      | Enables [large data guardrails](https://docs.scylladb.com/manual/master/cql/guardrails.md#guardrails-large-data) for this table.                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Option                                    | Kind   | Default      | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+|-------------------------------------------|--------|--------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `comment`                                 | simple | none         | A free-form, human-readable comment.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `speculative_retry`                       | simple | 99PERCENTILE | [Speculative retry options](#speculative-retry-options)                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `gc_grace_seconds`                        | simple | 864000       | Time to wait before garbage collecting tombstones (deletion markers). See [Tombstones GC options](#ddl-tombstones-gc).                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `tombstone_gc`                            | mode   | see below    | The mode of garbage collecting tombstones. See [Tombstones GC options](#ddl-tombstones-gc).                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `bloom_filter_fp_chance`                  | simple | 0.01         | The target probability of false-positive of the sstable bloom filters. Sstable bloom filters will be sized to provide the provided probability (thus lowering this value impact the size of bloom filters in-memory and on-disk).                                                                                                                                                                                                                                                                                                   |
+| `default_time_to_live`                    | simple | 0            | The default expiration time (“TTL”) in seconds for a table.                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `memtable_flush_period_in_ms`             | simple | 0            | Flush the memtables associated with this table if they were not flushed for `memtable_flush_period_in_ms` milliseconds. When set to `0`, periodic flush is disabled. Cannot set to values lower than `60000` (1 minute). Default: `0`.                                                                                                                                                                                                                                                                                              |
+| `min_index_interval`                      | simple | 128          | Minimum gap between summary entries: ScyllaDB will create summary entries with at least this amount of partitions between them. Controls the maximums density of the summary.                                                                                                                                                                                                                                                                                                                                                       |
+| `max_index_interval`                      | simple | 2048         | Not implemented (option value is ignored).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `auto_repair_enabled`                     | simple | inherited    | Enable automatic repair for tablet-based tables. When not set for the table, the keyspace or cluster value applies. Set to `NULL` to remove the table setting. See [configuring a cluster with CQL](https://docs.scylladb.com/manual/master/cql/cluster-config.md).                                                                                                                                                                                                                                                                 |
+| `auto_repair_threshold_in_seconds`        | simple | inherited    | Time in seconds since the start of the last successful repair of a tablet of the table after which it is eligible for automatic repair. A repair restricted to some hosts or datacenters does not count, and a tablet that was never repaired is eligible immediately. `0` disables time-based automatic repair. When not set for the table, the keyspace or cluster value applies. Set to `NULL` to remove the table setting. See [configuring a cluster with CQL](https://docs.scylladb.com/manual/master/cql/cluster-config.md). |
+| `auto_repair_threshold_size_fraction`     | simple | inherited    | Repair a tablet of the table once the average unrepaired size of its replicas reaches this fraction of their average SSTable size, without waiting for `auto_repair_threshold_in_seconds`. Accepts a number from `0` to `1`; `0` disables the size-based trigger. When not set for the table, the keyspace or cluster value applies. Set to `NULL` to remove the table setting. See [configuring a cluster with CQL](https://docs.scylladb.com/manual/master/cql/cluster-config.md).                                                |
+| `auto_repair_threshold_min_size_in_bytes` | simple | inherited    | Floor below which `auto_repair_threshold_size_fraction` is not consulted for a tablet of the table, so that a nearly empty tablet is not repaired over and over for a handful of bytes. Accepts `0` or more. When not set for the table, the keyspace or cluster value applies. Set to `NULL` to remove the table setting. See [configuring a cluster with CQL](https://docs.scylladb.com/manual/master/cql/cluster-config.md).                                                                                                     |
+| `compaction`                              | map    | see below    | [Compaction options](#cql-compaction-options)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `compression`                             | map    | see below    | [Compression options](#cql-compression-options)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `caching`                                 | map    | see below    | [Caching Options](#cql-caching-options)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `cdc`                                     | map    | see below    | [CDC Options](#cdc-options)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `tablet_options`                          | map    | see below    | [Per-table tablet options](#cql-per-table-tablet-options)                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `large_data_guardrails_enabled`           | simple | `false`      | Enables [large data guardrails](https://docs.scylladb.com/manual/master/cql/guardrails.md#guardrails-large-data) for this table.                                                                                                                                                                                                                                                                                                                                                                                                    |
 
 <a id="speculative-retry-options"></a>
 
@@ -20027,9 +20216,9 @@ If the keyspace `initial` tablets is set to zero and no `tablets` options are pr
 ScyllaDB automatically calculates the number of tablets so that each shard would own at least one tablet replica,
 scaled up by the `tablets_initial_scale_factor` configuration option.
 
-Unlike the `initial` tablet count configured for the keyspace, ScyllaDB will not merge tablets when their
-average size drops below half the `target_tablet_size_in_bytes` if that would cause the table’s tablet count
-to go below the minimum tablet count, or the per-shard tablet-count as per the above options.
+ScyllaDB will not merge tablets when their average size drops below half the `target_tablet_size_in_bytes`
+if that would cause the table’s tablet count to go below the minimum tablet count (including the keyspace
+`initial` tablets), or the per-shard tablet-count as per the above options.
 This is useful for tables that go through rapid growth and shrink cycles.
 If the table is shrunk for the long term and there are no special performance needs for the tablet, it is recommended
 to drop the tablet options or to adjust them respectively, to fit the new requirements.
@@ -21000,7 +21189,9 @@ and [restoring](https://docs.scylladb.com/manual/master/operating-scylla/procedu
   Cluster configuration overrides stored at any scope (cluster, keyspace, or table) are not part of the
   `CREATE` statements; they are described by separate rows of type `cluster_config`, `keyspace_config`,
   or `table_config`, holding `ALTER CLUSTER`, `ALTER KEYSPACE`, or `ALTER TABLE` statements, which
-  follow all keyspaces.
+  follow all keyspaces. A cluster-scope option that the schema statements need, such as
+  `object_storage_endpoints`, is not in the `cluster_config` row: it is in a row of type
+  `schema_prerequisite`, which leads the output.
   See [Cluster configuration](https://docs.scylladb.com/manual/master/cql/cluster-config.md).
 * `DESCRIBE [FULL] SCHEMA WITH INTERNALS AND PASSWORDS`: aside from the information retrieved as part of the
   previous tier, the statements corresponding to restoring roles *do* contain information about their
@@ -21037,6 +21228,7 @@ part of it, should select rows by `keyspace_name`, `type` and `name` rather than
 | `table`                    | the keyspace      | the table                             | `CREATE TABLE`; for the CDC log table of a table with CDC enabled, an `ALTER TABLE` statement<br/>restoring the log table’s properties                                                               |
 | `index`                    | the keyspace      | the index                             | `CREATE INDEX`                                                                                                                                                                                       |
 | `view`                     | the keyspace      | the materialized view                 | `CREATE MATERIALIZED VIEW`                                                                                                                                                                           |
+| `schema_prerequisite`      | `null`            | `cluster`                             | The cluster-scope options that the schema statements need, one `ALTER CLUSTER` statement per line.<br/>A restore must execute them before the rest of the output.                                    |
 | `cluster_config`           | `null`            | `cluster`                             | The cluster configuration overrides stored at cluster scope, one `ALTER CLUSTER` statement per line.<br/>See [Cluster configuration](https://docs.scylladb.com/manual/master/cql/cluster-config.md). |
 | `keyspace_config`          | the keyspace      | the keyspace                          | The cluster configuration overrides stored at keyspace scope, one `ALTER KEYSPACE` statement per line.                                                                                               |
 | `table_config`             | the keyspace      | the table                             | The cluster configuration overrides stored at table scope, one `ALTER TABLE` statement per line.                                                                                                     |
@@ -21046,7 +21238,7 @@ part of it, should select rows by `keyspace_name`, `type` and `name` rather than
 | `service_level`            | `null`            | the service level                     | `CREATE SERVICE LEVEL`; for the built-in `driver` service level, an `ALTER` or `DROP` statement may<br/>follow or replace it, so there can be more than one row with the same name                   |
 | `service_level_attachment` | `null`            | the service level                     | `ATTACH SERVICE LEVEL <service level> TO <role>`                                                                                                                                                     |
 
-The rows of type `keyspace_config`, `table_config`, `role`, `grant_role`, `grant_permission`,
+The rows of type `schema_prerequisite`, `keyspace_config`, `table_config`, `role`, `grant_role`, `grant_permission`,
 `service_level` and `service_level_attachment` are emitted only with `WITH INTERNALS`. The rows of the three
 `*_config` types are the cluster configuration; they can be selected or skipped as a group, e.g. to apply the
 configuration only after the data is restored.
@@ -21059,7 +21251,8 @@ not be executed.
 
 The rows are emitted in an order in which the statements can be executed one after the other:
 
-1. without `WITH INTERNALS` only: the cluster-scope `cluster_config` row,
+1. without `WITH INTERNALS`: the cluster-scope `cluster_config` row; with `WITH INTERNALS`: the
+   `schema_prerequisite` row,
 2. for each keyspace, in alphabetical order: the keyspace, its user-defined types (each after the types it depends
    on), functions, aggregates and tables; each table is followed by its indexes, its materialized views and the
    `ALTER TABLE` statement of its CDC log table,
@@ -21067,6 +21260,11 @@ The rows are emitted in an order in which the statements can be executed one aft
    in keyspace order, each keyspace’s row before its tables’ rows,
 4. with `WITH INTERNALS` only: roles, role grants, permission grants, service levels and service level
    attachments.
+
+`ALTER CLUSTER` returns before each node applies the new value. A statement that follows the
+`schema_prerequisite` row immediately can therefore fail, e.g. `CREATE KEYSPACE` with the error
+`Endpoint ... not configured`. Execute the statement again, or wait until `system.config` shows the value
+on each node before you continue.
 
 ## Required permissions
 
@@ -22444,7 +22642,7 @@ to encrypt tables or system information, add the KMIP server information to the
    * `certificate` - The name of the certificate and path used to identify yourself to the KMIP server.
    * `keyfile` - The name of the key used to identify yourself to the KMIP server. It is generated together with the certificate.
    * `truststore` - The location and key for the truststore to present to the KMIP server.
-   * `priority_string` - The KMIP TLS priority string.
+   * `priority_string` - The KMIP TLS priority string. Defaults to TLS 1.3 only; for a server without TLS 1.3, use `SECURE128:-VERS-ALL:+VERS-TLS1.2:+VERS-TLS1.3:-GROUP-FFDHE2048:-RSA:-DHE-RSA`. That string allows only ECDHE key exchange on TLS 1.2; for a server without ECDHE, remove `:-DHE-RSA` if it supports DHE (with a group of at least 3072 bits), or `:-RSA` if it supports only static RSA.
    * `username` - The KMIP server user name.
    * `password` - The KMIP server password.
    * `max_command_retries` - The number of attempts to connect to the KMIP server before trying the next host in the list.
@@ -22537,7 +22735,7 @@ Before configuring AWS KMS integration, ensure you have:
    * `certificate` - The name of the certificate and the path used to identify yourself to the KMS server.
    * `keyfile` - The name of the key for the certificate. It is generated together with the certificate.
    * `truststore` - The location and key for the truststore to present to the KMS server.
-   * `priority_string` - The KMS TLS priority string.
+   * `priority_string` - The KMS TLS priority string. Defaults to TLS 1.3 only; for a server without TLS 1.3, use `SECURE128:-VERS-ALL:+VERS-TLS1.2:+VERS-TLS1.3:-GROUP-FFDHE2048:-RSA:-DHE-RSA`. That string allows only ECDHE key exchange on TLS 1.2; for a server without ECDHE, remove `:-DHE-RSA` if it supports DHE (with a group of at least 3072 bits), or `:-RSA` if it supports only static RSA.
    * `key_cache_expiry` - Key cache expiry period - a cached key is removed if it has not been read, or has not been successfully reloaded, within this period. It is then re-requested from the key provider on next use. Default is 1200s.
    * `key_cache_refresh` - Key cache refresh period - a cached key is reloaded in the background between one and two refresh periods after it was loaded; should be less than half of `key_cache_expiry`. Default is 300s.
 
@@ -22669,7 +22867,7 @@ Before configuring GCP KMS integration, ensure you have:
    * `certificate` - The name of the certificate and the path used to identify yourself to the KMS server.
    * `keyfile` - The name of the key for the certificate. It is generated together with the certificate.
    * `truststore` - The location and key for the truststore to present to the KMS server.
-   * `priority_string` - The KMS TLS priority string.
+   * `priority_string` - The KMS TLS priority string. Defaults to TLS 1.3 only; for a server without TLS 1.3, use `SECURE128:-VERS-ALL:+VERS-TLS1.2:+VERS-TLS1.3:-GROUP-FFDHE2048:-RSA:-DHE-RSA`. That string allows only ECDHE key exchange on TLS 1.2; for a server without ECDHE, remove `:-DHE-RSA` if it supports DHE (with a group of at least 3072 bits), or `:-RSA` if it supports only static RSA.
    * `key_cache_expiry` - Key cache expiry period - a cached key is removed if it has not been read, or has not been successfully reloaded, within this period. It is then re-requested from the key provider on next use. Default is 1200s.
    * `key_cache_refresh` - Key cache refresh period - a cached key is reloaded in the background between one and two refresh periods after it was loaded; should be less than half of `key_cache_expiry`. Default is 300s.
 
@@ -22790,7 +22988,7 @@ but this is offered only for testing purposes.
    * `azure_client_certificate_path` - The path to the PEM-encoded certificate and private key file of your service principal. Can be used instead of a secret.
    * `master_key` - The <vaultname>/<keyname> of your key. This parameter is required.
    * `truststore` - Path to a PEM file with CA certificates to validate the server’s TLS certificate.
-   * `priority_string` - The TLS priority string for TLS handshakes.
+   * `priority_string` - The TLS priority string for TLS handshakes. Defaults to TLS 1.3 only; for a server without TLS 1.3, use `SECURE128:-VERS-ALL:+VERS-TLS1.2:+VERS-TLS1.3:-GROUP-FFDHE2048:-RSA:-DHE-RSA`. That string allows only ECDHE key exchange on TLS 1.2; for a server without ECDHE, remove `:-DHE-RSA` if it supports DHE (with a group of at least 3072 bits), or `:-RSA` if it supports only static RSA.
    * `key_cache_expiry` - Key cache expiry period - a cached key is removed if it has not been read, or has not been successfully reloaded, within this period. It is then re-requested from the key provider on next use. Default is 1200s.
    * `key_cache_refresh` - Key cache refresh period - a cached key is reloaded in the background between one and two refresh periods after it was loaded; should be less than half of `key_cache_expiry`. Default is 300s.
 
@@ -27171,6 +27369,14 @@ The available modes are:
 * `full`: Forces the repair to process **all** SSTables, including those that have been previously repaired. This is useful when a complete data validation is required. The repair status is updated upon completion.
 * `disabled`: Completely disables the incremental repair logic for the current operation. The repair behaves like a classic, non-incremental repair, and it does not read or update any incremental repair status markers.
 
+#### NOTE
+Because `disabled` does not update the incremental repair status markers, every SSTable the
+tablet holds still counts as unrepaired once the repair completes. A table that relies on the
+size-based trigger of [Automatic Repair](https://docs.scylladb.com/manual/master/features/automatic-repair.md) is therefore selected
+again on the next planning round, even though the data was just repaired. Use `full` instead
+when you want a repair that processes every SSTable *and* records the result, so that both the
+size-based and the time-based trigger are reset.
+
 The incremental_mode parameter can be specified using nodetool cluster repair, e.g., nodetool cluster repair –incremental-mode incremental.
 It can also be specified with the REST API, e.g.:
 
@@ -27541,31 +27747,6 @@ cqlsh
 * Monitor your cluster and data with [ScyllaDB Monitoring](https://monitoring.docs.scylladb.com/)
 * Get familiar with ScyllaDB’s [command line reference guide](https://docs.scylladb.com/manual/master/operating-scylla/nodetool.md).
 * Learn about ScyllaDB at [ScyllaDB University](https://university.scylladb.com/)
-
-
-# invalid-ssl-prot-error.md
-
-# Invalid SSL Protocol
-
-Trying to connect cqlsh with ScyllaDB 3.x results in **TLSv1.2 is not a valid SSL protocol** error.
-Recent ScyllaDB versions did not allow the use of the TLSv1 protocol and yet cqlsh seems to use it by default.
-The solution is to upgrade to a more recent version of ScyllaDB which contains the patch to fix the issue.
-If this is not an option, change the cqlshrc file to contain the following:
-
-```yaml
-[ssl]
-certfile=<path to cert file>
-version=TLSv1_2
-```
-
-Alternatively, you can set the SSL_VERSION environment variable in the Linux shell. The proper way to do that is via the `export` command. If you prefer, you can apply the environment variable to a single run of cqlsh only, using SSL_VERSION=TLSv1_2 cqlsh [args]
-
-## See Also
-
-* [Encryption: Data in Transit Node to Node](https://docs.scylladb.com/manual/master/operating-scylla/security/node-node-encryption.md)
-* [Encryption Data in Transit Client to Node](https://docs.scylladb.com/manual/master/operating-scylla/security/client-node-encryption.md)
-* [Generating a self-signed Certificate Chain Using openssl](https://docs.scylladb.com/manual/master/operating-scylla/security/generate-certificate.md)
-* [Authorization](https://docs.scylladb.com/manual/master/operating-scylla/security/authorization.md)
 
 
 # json.md
@@ -31771,7 +31952,7 @@ Other important considerations:
 
 Communication between all or some nodes can be encrypted. The controlling parameter is `server_encryption_options`.
 
-Once enabled, all communication between the nodes is transmitted over TLS/SSL.
+Once enabled, all communication between the nodes is transmitted over TLS.
 The libraries used by ScyllaDB for OpenSSL are FIPS 140-2 certified.
 
 To build a self-signed certificate chain, see [generating a self-signed certificate chain using openssl](https://docs.scylladb.com/manual/master/operating-scylla/security/generate-certificate.md).
@@ -31787,12 +31968,16 @@ To build a self-signed certificate chain, see [generating a self-signed certific
      * `dc` - Encrypts the traffic between the data centers.
      * `rack` - Encrypts the traffic between the racks.
      * `transitional` - Encrypts all outgoing traffic, but allows non-encrypted incoming. Used for upgrading cluster(s) without downtime.
+
+     With `dc` or `rack`, a node whose `listen_address` differs from its `broadcast_address` encrypts all its outgoing traffic,
+     unless `listen_on_broadcast_address` is `true`. A node accepts an unencrypted connection only from an address
+     it knows to belong to a node in the same DC (with `dc`) or the same DC and rack (with `rack`). Other nodes may not know a node’s `listen_address`.
    * `certificate` - A PEM format certificate, either self-signed, or provided by a certificate authority (CA).
    * `keyfile` - The corresponding PEM format key for the certificate.
    * `truststore` - Optional path to a PEM format certificate store of trusted CAs. If not provided, ScyllaDB will attempt to use the system trust store to authenticate certificates.
    * `certficate_revocation_list` - The path to a PEM-encoded certificate revocation list (CRL) - a list of issued certificates that have been revoked before their expiration date.
    * `require_client_auth` - Set to `True` to require client side authorization. `False` by default.
-   * `priority_string` - Specifies session’s handshake algorithms and options to use. By default there are none.
+   * `priority_string` - Specifies session’s handshake algorithms and options to use. The default is `SECURE128:-VERS-ALL:+VERS-TLS1.3:-GROUP-FFDHE2048` (TLS 1.3 only).
      For information on priority strings, refer to this [guide](https://gnutls.org/manual/html_node/Priority-Strings.html).
 
    scylla.yaml example:
@@ -31845,7 +32030,6 @@ Upgrading an existing cluster, without TLS enabled, to use secure traffic requir
 * [Encryption Data in Transit Client to Node](https://docs.scylladb.com/manual/master/operating-scylla/security/client-node-encryption.md)
 * [Generating a self-signed Certificate Chain Using openssl](https://docs.scylladb.com/manual/master/operating-scylla/security/generate-certificate.md)
 * [Authorization](https://docs.scylladb.com/manual/master/operating-scylla/security/authorization.md)
-* [Invalid SSL Protocol Error](https://docs.scylladb.com/manual/master/troubleshooting/error-messages/invalid-ssl-prot-error.md)
 
 
 # nodetool-index.md
@@ -39411,7 +39595,7 @@ Role-Based Access Control ([RBAC](https://docs.scylladb.com/manual/master/operat
 ## Encryption on Transit, Client to Node and Node to Node
 
 Encryption on Transit protects your communication against a 3rd interception on the network connection.
-Configure ScyllaDB to use TLS/SSL for all the connections. Use TLS/SSL to encrypt communication between ScyllaDB nodes and client applications.
+Configure ScyllaDB to use TLS for all the connections. Use TLS to encrypt communication between ScyllaDB nodes and client applications.
 
 You can run ScyllaDB on FIPS-enabled Ubuntu,
 which uses FIPS 140-2 certified libraries (such as OpenSSL, GnuTLS, and more) and Linux
@@ -46467,7 +46651,7 @@ Tracing is a ScyllaDB tool meant to help debugging and analyzing internal flows 
 If you’re planning to use either **probabilistic tracing** or **slow query logging** (see below), it’s advisable to change the `replication_factor` of the  `system_traces` keyspace to `ALL`:
 
 If you use `NetworkTopologyStrategy`, we recommend using a replication factor for each datacenter equal to the number
-of nodes in that datacenter. Alternatively, you can use `EverywhereReplicationStrategy`. See [How to Safely Increase the Replication Factor](https://docs.scylladb.com/manual/master/kb/rf-increase.md) for details on changing the RF.
+of nodes in that datacenter. See [How to Safely Increase the Replication Factor](https://docs.scylladb.com/manual/master/kb/rf-increase.md) for details on changing the RF.
 
 Such configuration will speed up reads and writes (if combined with a reasonable consistency level, such as ONE or LOCAL_ONE).
 
@@ -48114,6 +48298,45 @@ version supports the ScyllaDB version to which you want to upgrade. See
 
 We recommend upgrading the Monitoring Stack to the latest version.
 
+**Check TLS Priority Strings**
+
+2027.1 defaults `priority_string` to TLS 1.3 only. Before upgrading:
+
+* If a node sets `priority_string` in `server_encryption_options` to a value
+  without TLS 1.3, it cannot connect to upgraded nodes. Change the value to allow
+  both TLS 1.2 and TLS 1.3, for example
+  `SECURE128:-VERS-ALL:+VERS-TLS1.2:+VERS-TLS1.3:-GROUP-FFDHE2048:-RSA:-DHE-RSA`, and restart
+  the nodes one at a time, so that every node uses it before any node is upgraded.
+  This value disables the static RSA and DHE-RSA key exchanges of TLS 1.2. If a
+  node’s current value, or a client or server you set this value for, supports
+  neither ECDHE nor TLS 1.3, remove `:-DHE-RSA` (and `:-GROUP-FFDHE2048` for
+  2048-bit DHE) if it supports DHE, or `:-RSA` if it supports only static RSA,
+  until it supports ECDHE or TLS 1.3.
+* To find CQL clients that connect with a TLS version older than 1.3, run the
+  following on each node; `system.clients` lists only the connections to the
+  node you query, and only current connections, so also check clients that
+  connect only from time to time. The `ssl_protocol` column is populated in
+  ScyllaDB 2025.4 and later:
+  ```cql
+  SELECT address, port, driver_name, driver_version, ssl_protocol
+  FROM system.clients
+  WHERE ssl_protocol IN ('SSL3.0', 'TLS1.0', 'TLS1.1', 'TLS1.2') ALLOW FILTERING;
+  ```
+* If a CQL or Alternator client does not support TLS 1.3, set `priority_string`
+  in `client_encryption_options` (CQL) or `alternator_encryption_options`
+  (Alternator) to the same value. See [Client-to-Node Encryption](https://docs.scylladb.com/manual/master/operating-scylla/security/client-node-encryption.md).
+  If Alternator still takes its certificate from `server_encryption_options`,
+  also copy `certificate` and `keyfile` into `alternator_encryption_options`.
+  Clients that support only TLS 1.1 or older must be upgraded.
+* If an HTTPS vector store does not support TLS 1.3, set `priority_string` in
+  `vector_store_encryption_options` to the same value.
+* If Encryption at Rest uses a key server (KMIP, KMS, GCP or Azure) that does not
+  support TLS 1.3, set that key provider’s `priority_string` to the same value.
+  See [Encryption at Rest key providers](https://docs.scylladb.com/manual/master/operating-scylla/security/encryption-at-rest.md#ear-key-providers).
+* Object storage endpoints (S3, GCS or S3-compatible), AWS STS, and the GCS
+  OAuth token server (the `token_uri` in the service-account credentials) must
+  support TLS 1.3. Their TLS settings cannot be overridden.
+
 **Check Feature Updates**
 
 See the ScyllaDB Release Notes for the latest updates. The Release Notes are published
@@ -48653,6 +48876,11 @@ Note that this is *not* required when enabling mc format or upgrading to a newer
 
 You can specify to run this action on a specific table or keyspace or on all SSTables. Use this command when changing compression options, or encrypting/decrypting a table for encryption at rest and you want to rewrite SSTable to the new format, instead of waiting for compaction to do it for you at a later time.
 
+Without the `-a` flag, the command rewrites only SSTables in an older SSTable format version than the format the node currently writes. SSTables already in the current format are skipped, even if they use old compression or encryption settings. When to use `-a`:
+
+* To convert SSTables to a newer SSTable format version, `-a` is not required.
+* To apply changed compression options, or to encrypt or decrypt existing SSTables, use `-a`. Otherwise, SSTables already in the current format are not rewritten.
+
 Syntax:
 `nodetool <options> upgradesstables [upgrade target]`
 
@@ -48662,7 +48890,7 @@ Where:
 
 `[upgrade target]` indicates what you are upgrading and can be any of the following:
 
-* `--include-all-sstables | -a` - Upgrades all SSTables by force, including those already in the new SSTable format.
+* `--include-all-sstables | -a` - Upgrades all SSTables by force, including those already in the new SSTable format. Required to apply compression or encryption changes to existing SSTables.
 * `--jobs <jobs> | -j <jobs>` - Accepted for compatibility, ignored.
 * `keyspace-name` - Updates all SSTables for all tables in the indicated keyspace
 * `table-name` - Updates all SSTables for the indicated table or tables, with each table separated by a space. To specify a table, you must include the `keyspace-name` and the `table-name` separated by a space.

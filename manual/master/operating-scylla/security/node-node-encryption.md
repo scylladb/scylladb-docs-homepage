@@ -2,7 +2,7 @@
 
 Communication between all or some nodes can be encrypted. The controlling parameter is `server_encryption_options`.
 
-Once enabled, all communication between the nodes is transmitted over TLS/SSL.
+Once enabled, all communication between the nodes is transmitted over TLS.
 The libraries used by ScyllaDB for OpenSSL are FIPS 140-2 certified.
 
 To build a self-signed certificate chain, see [generating a self-signed certificate chain using openssl](https://docs.scylladb.com/manual/master/operating-scylla/security/generate-certificate.md).
@@ -18,12 +18,16 @@ To build a self-signed certificate chain, see [generating a self-signed certific
      * `dc` - Encrypts the traffic between the data centers.
      * `rack` - Encrypts the traffic between the racks.
      * `transitional` - Encrypts all outgoing traffic, but allows non-encrypted incoming. Used for upgrading cluster(s) without downtime.
+
+     With `dc` or `rack`, a node whose `listen_address` differs from its `broadcast_address` encrypts all its outgoing traffic,
+     unless `listen_on_broadcast_address` is `true`. A node accepts an unencrypted connection only from an address
+     it knows to belong to a node in the same DC (with `dc`) or the same DC and rack (with `rack`). Other nodes may not know a node’s `listen_address`.
    * `certificate` - A PEM format certificate, either self-signed, or provided by a certificate authority (CA).
    * `keyfile` - The corresponding PEM format key for the certificate.
    * `truststore` - Optional path to a PEM format certificate store of trusted CAs. If not provided, ScyllaDB will attempt to use the system trust store to authenticate certificates.
    * `certficate_revocation_list` - The path to a PEM-encoded certificate revocation list (CRL) - a list of issued certificates that have been revoked before their expiration date.
    * `require_client_auth` - Set to `True` to require client side authorization. `False` by default.
-   * `priority_string` - Specifies session’s handshake algorithms and options to use. By default there are none.
+   * `priority_string` - Specifies session’s handshake algorithms and options to use. The default is `SECURE128:-VERS-ALL:+VERS-TLS1.3:-GROUP-FFDHE2048` (TLS 1.3 only).
      For information on priority strings, refer to this [guide](https://gnutls.org/manual/html_node/Priority-Strings.html).
 
    scylla.yaml example:
@@ -76,4 +80,3 @@ Upgrading an existing cluster, without TLS enabled, to use secure traffic requir
 * [Encryption Data in Transit Client to Node](https://docs.scylladb.com/manual/master/operating-scylla/security/client-node-encryption.md)
 * [Generating a self-signed Certificate Chain Using openssl](https://docs.scylladb.com/manual/master/operating-scylla/security/generate-certificate.md)
 * [Authorization](https://docs.scylladb.com/manual/master/operating-scylla/security/authorization.md)
-* [Invalid SSL Protocol Error](https://docs.scylladb.com/manual/master/troubleshooting/error-messages/invalid-ssl-prot-error.md)
