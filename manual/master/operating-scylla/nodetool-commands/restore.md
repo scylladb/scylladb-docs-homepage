@@ -69,4 +69,6 @@ See also
 
 [Nodetool backup](https://docs.scylladb.com/manual/master/operating-scylla/nodetool-commands/backup.md)
 
+[Nodetool cluster restore](https://docs.scylladb.com/manual/master/operating-scylla/nodetool-commands/cluster/restore.md)
+
 [Nodetool Reference](https://docs.scylladb.com/manual/master/operating-scylla/nodetool.md)

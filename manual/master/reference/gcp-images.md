@@ -5,6 +5,14 @@ such as C4A (Google Axion).
 
 <!-- -*- mode: rst -*- -->
 
+## 2026.4.2
+
+| Image Name                |            Image ID |
+|---------------------------|---------------------|
+| scylladb-2026-4-2         | 2701101525296471695 |
+| scylladb-2026-4-2-aarch64 | 6528774524065799715 |
+<!-- -*- mode: rst -*- -->
+
 ## 2026.4.1
 
 | Image Name                |            Image ID |

@@ -452,15 +452,14 @@ incremental repair, so the next incremental repair compares all of its data.</p>
 <p>The backup holds the SSTables and their manifests only. It does not include the schema, so the keyspace and table
 must exist before the restore starts: recreate them from the schema backup taken with <code class="docutils literal notranslate"><span class="pre">DESC</span> <span class="pre">SCHEMA</span> <span class="pre">WITH</span> <span class="pre">INTERNALS</span> <span class="pre">AND</span> <span class="pre">PASSWORDS</span></code>,
 as described in the <a class="reference internal" href="#restore-prerequisites"><span class="std std-ref">prerequisites</span></a>.</p>
-<p>There is no nodetool command for this restore yet. It is started through the REST API
-(see the <a class="reference internal" href="../../../reference/api/storage-service.html"><span class="doc">storage_service API reference</span></a>), with
-<code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/storage_service/tablets/restore</span></code>. The query parameters are the destination <code class="docutils literal notranslate"><span class="pre">keyspace</span></code> and <code class="docutils literal notranslate"><span class="pre">table</span></code>
-and the <code class="docutils literal notranslate"><span class="pre">snapshot</span></code> name. The request body is a JSON array with one entry per datacenter the keyspace replicates to,
-each giving the <code class="docutils literal notranslate"><span class="pre">datacenter</span></code> and the <code class="docutils literal notranslate"><span class="pre">endpoint</span></code>, <code class="docutils literal notranslate"><span class="pre">bucket</span></code> and <code class="docutils literal notranslate"><span class="pre">prefix</span></code> of the backup location. ScyllaDB finds
-the backup in the location by the snapshot name.</p>
+<p>The restore is started with <a class="reference internal" href="../../nodetool-commands/cluster/restore.html"><span class="doc">nodetool cluster restore</span></a>.
+It takes the destination keyspace and table, the <code class="docutils literal notranslate"><span class="pre">--snapshot</span></code> name, and one <code class="docutils literal notranslate"><span class="pre">--location</span></code> per datacenter the keyspace
+replicates to, each giving the datacenter and the endpoint, bucket and prefix of the backup location. ScyllaDB finds
+the backup in the location by the snapshot name. The command calls <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/storage_service/tablets/restore</span></code>
+of the REST API (see the <a class="reference internal" href="../../../reference/api/storage-service.html"><span class="doc">storage_service API reference</span></a>).</p>
 <p>If the backup was taken from a keyspace or a table with a different name than the destination, also pass
-<code class="docutils literal notranslate"><span class="pre">source_keyspace</span></code> with the original keyspace name, <code class="docutils literal notranslate"><span class="pre">source_table</span></code> with the original table name, or both.</p>
-<p>The optional <code class="docutils literal notranslate"><span class="pre">repair</span></code> query parameter says whether to repair each tablet once it is restored: <code class="docutils literal notranslate"><span class="pre">full</span></code>, the default,
+<code class="docutils literal notranslate"><span class="pre">--source-keyspace</span></code> with the original keyspace name, <code class="docutils literal notranslate"><span class="pre">--source-table</span></code> with the original table name, or both.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">--repair</span></code> option says whether to repair each tablet once it is restored: <code class="docutils literal notranslate"><span class="pre">full</span></code>, the default,
 runs a full repair of the tablet, and <code class="docutils literal notranslate"><span class="pre">disabled</span></code> leaves it unrepaired; with <code class="docutils literal notranslate"><span class="pre">disabled</span></code>, run a full repair of the
 table after the restore. The repair needs every node to support the <code class="docutils literal notranslate"><span class="pre">TABLET_RESTORE_REPAIR</span></code> cluster feature. Until
 then the restore does not repair, and its task fails once the data is restored. A tablet whose repair fails, for
@@ -471,19 +470,16 @@ downloaded and repairs the tablets.</p>
 <ol class="arabic">
 <li><p>Complete the <a class="reference internal" href="#restore-prerequisites"><span class="std std-ref">prerequisites</span></a>. The destination table must use tablets; restoring into a vnode-based table fails.</p></li>
 <li><p>Start the restore. For example, for a backup taken with <code class="docutils literal notranslate"><span class="pre">--location</span> <span class="pre">mydc,s3.us-east-2.amazonaws.com,bucket-foo,backups/mysnapshot</span></code>:</p>
-<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>curl<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span><span class="se">\</span>
-<span class="w">  </span><span class="s1">'http://&lt;node&gt;:10000/storage_service/tablets/restore?keyspace=mykeyspace&amp;table=team_roster&amp;snapshot=mysnapshot'</span><span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>-d<span class="w"> </span><span class="s1">'[{"datacenter": "mydc",</span>
-<span class="s1">        "endpoint": "s3.us-east-2.amazonaws.com",</span>
-<span class="s1">        "bucket": "bucket-foo",</span>
-<span class="s1">        "prefix": "backups/mysnapshot"}]'</span>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>nodetool<span class="w"> </span>cluster<span class="w"> </span>restore<span class="w"> </span>mykeyspace<span class="w"> </span>--table<span class="w"> </span>team_roster<span class="w"> </span>--snapshot<span class="w"> </span>mysnapshot<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--location<span class="w"> </span>mydc,s3.us-east-2.amazonaws.com,bucket-foo,backups/mysnapshot
 </pre></div>
 </div>
-<p>The call returns the ID of the restore task.</p>
+<p>The command waits for the restore to finish and prints its final status.</p>
 </li>
-<li><p>Monitor the restore with the <a class="reference internal" href="../../nodetool-commands/tasks/index.html"><span class="doc">nodetool tasks</span></a> commands, for example
+<li><p>To run the restore in the background, add <code class="docutils literal notranslate"><span class="pre">--nowait</span></code>. The command then prints the ID of the restore task and returns.
+Monitor the task with the <a class="reference internal" href="../../nodetool-commands/tasks/index.html"><span class="doc">nodetool tasks</span></a> commands, for example
 <code class="docutils literal notranslate"><span class="pre">nodetool</span> <span class="pre">tasks</span> <span class="pre">wait</span> <span class="pre">&lt;task</span> <span class="pre">ID&gt;</span></code> to wait for it to finish, or <code class="docutils literal notranslate"><span class="pre">nodetool</span> <span class="pre">tasks</span> <span class="pre">status</span> <span class="pre">&lt;task</span> <span class="pre">ID&gt;</span></code> to see its progress.</p></li>
-<li><p>If you restored with <code class="docutils literal notranslate"><span class="pre">repair=disabled</span></code>, run a full repair of the restored table after the restore completes, with
+<li><p>If you restored with <code class="docutils literal notranslate"><span class="pre">--repair</span> <span class="pre">disabled</span></code>, run a full repair of the restored table after the restore completes, with
 <a class="reference internal" href="../../nodetool-commands/cluster/repair.html"><span class="doc">nodetool cluster repair</span></a> on any single node, for example
 <code class="docutils literal notranslate"><span class="pre">nodetool</span> <span class="pre">cluster</span> <span class="pre">repair</span> <span class="pre">mykeyspace</span> <span class="pre">team_roster</span></code>.</p></li>
 </ol>
@@ -1305,7 +1301,7 @@ drwx------<span class="w"> </span><span class="m">2</span><span class="w"> </spa
             
                 <div class="footer-bottom__last-updated">
                     
-                        Last updated on 15 Nov 2026.
+                        Last updated on 26 Nov 2026.
                     
                 </div>
             

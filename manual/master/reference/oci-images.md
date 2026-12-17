@@ -9,6 +9,15 @@ This page lists ScyllaDB image OCIDs for Oracle Cloud Infrastructure (OCI).
 <!-- Copyright (C) 2026 ScyllaDB -->
 <!-- SPDX-License-Identifier: LicenseRef-ScyllaDB-Source-Available-1.1 -->
 
+## 2026.4.2
+
+| Image Name        | Image OCID                                                                       |
+|-------------------|----------------------------------------------------------------------------------|
+| ScyllaDB 2026.4.2 | ocid1.image.oc1.phx.aaaaaaaaciyonnzfcsq5qruwe2ncbfwh7weefj6uug7srsnb63h7qajacirq |
+<!-- -*- mode: rst -*- -->
+<!-- Copyright (C) 2026 ScyllaDB -->
+<!-- SPDX-License-Identifier: LicenseRef-ScyllaDB-Source-Available-1.1 -->
+
 ## 2026.4.1
 
 | Image Name        | Image OCID                                                                       |
