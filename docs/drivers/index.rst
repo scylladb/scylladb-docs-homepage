@@ -7,5 +7,6 @@ ScyllaDB Drivers
 
    cql-drivers
    dynamo-drivers
+   why-scylladb-drivers
    third-party-drivers
 

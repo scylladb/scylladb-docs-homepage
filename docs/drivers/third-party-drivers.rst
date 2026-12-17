@@ -7,7 +7,8 @@ driver that implements the same version works with ScyllaDB.
 
 However, we recommend using :doc:`ScyllaDB drivers </drivers/cql-drivers>`.
 All ScyllaDB drivers are shard-aware and provide additional benefits over
-third-party drivers.
+third-party drivers. See :ref:`Why Use ScyllaDB Drivers <why-scylladb-drivers>`
+for details.
 
 * `DataStax Java Driver <https://github.com/datastax/java-driver/>`_
 * `DataStax Python Driver <https://github.com/datastax/python-driver/>`_
