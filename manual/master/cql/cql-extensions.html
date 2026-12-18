@@ -1049,6 +1049,21 @@ both features in the same table, or even the same row.</p>
 <p>Per-row TTL cannot be enabled in keyspaces with
 <a class="reference internal" href="ddl.html#consistency-option"><span class="std std-ref">strong consistency</span></a>.</p>
 </section>
+<section id="json-tuples-with-missing-components">
+<h2>JSON tuples with missing components<a class="headerlink" href="#json-tuples-with-missing-components" title="Link to this heading">¶</a></h2>
+<p>In <code class="docutils literal notranslate"><span class="pre">INSERT</span> <span class="pre">JSON</span></code> and <code class="docutils literal notranslate"><span class="pre">fromJson()</span></code>, a tuple is given as a JSON list. ScyllaDB
+accepts a list with fewer items than the tuple type has components, for
+example <code class="docutils literal notranslate"><span class="pre">[&quot;a&quot;]</span></code> for a <code class="docutils literal notranslate"><span class="pre">tuple&lt;text,</span> <span class="pre">int&gt;</span></code>, and sets the missing components to
+null - the same as for the tuple literal <code class="docutils literal notranslate"><span class="pre">('a')</span></code>. Cassandra rejects such a
+list (“Tuple is missing items”).</p>
+<p>The reason for this difference is that ScyllaDB allows
+<code class="docutils literal notranslate"><span class="pre">ALTER</span> <span class="pre">TABLE</span> <span class="pre">...</span> <span class="pre">ALTER</span> <span class="pre">...</span> <span class="pre">TYPE</span></code> to add components to a tuple column’s type,
+which Cassandra doesn’t allow. An application written for the old, shorter
+type keeps working after such a change, whether it writes tuple literals or
+JSON.</p>
+<p><code class="docutils literal notranslate"><span class="pre">SELECT</span> <span class="pre">JSON</span></code> and <code class="docutils literal notranslate"><span class="pre">toJson()</span></code> always print all of a tuple’s components, with
+<code class="docutils literal notranslate"><span class="pre">null</span></code> for a missing component.</p>
+</section>
 </section>
 
                 </div>
@@ -1200,6 +1215,7 @@ both features in the same table, or even the same row.</p>
 <li><a class="reference internal" href="#effective-service-level">Effective service level</a></li>
 <li><a class="reference internal" href="#describe-schema-with-internals-and-passwords">DESCRIBE SCHEMA WITH INTERNALS [AND PASSWORDS]</a></li>
 <li><a class="reference internal" href="#cql-per-row-ttl">Per-row TTL</a></li>
+<li><a class="reference internal" href="#json-tuples-with-missing-components">JSON tuples with missing components</a></li>
 </ul>
 </li>
 </ul>
@@ -1696,7 +1712,7 @@ both features in the same table, or even the same row.</p>
             
                 <div class="footer-bottom__last-updated">
                     
-                        Last updated on 22 Nov 2026.
+                        Last updated on 12 Dec 2026.
                     
                 </div>
             

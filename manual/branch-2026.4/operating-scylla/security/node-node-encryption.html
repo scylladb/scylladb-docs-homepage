@@ -383,15 +383,18 @@ The libraries used by ScyllaDB for OpenSSL are FIPS 140-2 certified.</p>
 <ol class="arabic">
 <li><p>Configure the <code class="docutils literal notranslate"><span class="pre">internode_encryption</span></code>, under <code class="code docutils literal notranslate"><span class="pre">/etc/scylla/scylla.yaml</span></code>.</p>
 <p>Available options are:</p>
-<ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">internode_encryption</span></code> can be one of the following:</p>
 <ul>
+<li><p><code class="docutils literal notranslate"><span class="pre">internode_encryption</span></code> can be one of the following:</p>
+<ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">none</span></code> (default) - No traffic is encrypted.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">all</span></code> - Encrypts all traffic</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">dc</span></code> - Encrypts the traffic between the data centers.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rack</span></code> - Encrypts the traffic between the racks.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">transitional</span></code> - Encrypts all outgoing traffic, but allows non-encrypted incoming. Used for upgrading cluster(s) without downtime.</p></li>
 </ul>
+<p>With <code class="docutils literal notranslate"><span class="pre">dc</span></code> or <code class="docutils literal notranslate"><span class="pre">rack</span></code>, a node whose <code class="docutils literal notranslate"><span class="pre">listen_address</span></code> differs from its <code class="docutils literal notranslate"><span class="pre">broadcast_address</span></code> encrypts all its outgoing traffic,
+unless <code class="docutils literal notranslate"><span class="pre">listen_on_broadcast_address</span></code> is <code class="docutils literal notranslate"><span class="pre">true</span></code>. A node accepts an unencrypted connection only from an address
+it knows to belong to a node in the same DC (with <code class="docutils literal notranslate"><span class="pre">dc</span></code>) or the same DC and rack (with <code class="docutils literal notranslate"><span class="pre">rack</span></code>). Other nodes may not know a node’s <code class="docutils literal notranslate"><span class="pre">listen_address</span></code>.</p>
 </li>
 <li><p><code class="docutils literal notranslate"><span class="pre">certificate</span></code> - A PEM format certificate, either self-signed, or provided by a certificate authority (CA).</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">keyfile</span></code> - The corresponding PEM format key for the certificate.</p></li>
@@ -1099,7 +1102,7 @@ When the files are updated, ScyllaDB reloads them and uses them for subsequent c
             
                 <div class="footer-bottom__last-updated">
                     
-                        Last updated on 29 May 2024.
+                        Last updated on 12 Nov 2026.
                     
                 </div>
             

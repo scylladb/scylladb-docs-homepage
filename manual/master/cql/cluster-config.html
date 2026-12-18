@@ -729,6 +729,17 @@ gradually. Range: greater than 0, at most 1. Default: <code class="docutils lite
 compaction by in one update, as a factor, either way. Range: greater than 1.
 Default: <code class="docutils literal notranslate"><span class="pre">2</span></code>.</p></td>
 </tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cql_response_compression_threshold_in_bytes</span></code></p></td>
+<td><p>integer</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">CLUSTER</span></code></p></td>
+<td><p>CQL responses with a body smaller than this are sent uncompressed, even on connections that
+negotiated compression; compressing small bodies costs CPU and saves few or no bytes. CQL
+response bodies under 32 bytes grow under lz4, so the minimum, <code class="docutils literal notranslate"><span class="pre">32</span></code>, compresses every
+response large enough to shrink.
+On links where packet count matters more than bytes, set it near the MTU payload (for example <code class="docutils literal notranslate"><span class="pre">1400</span></code>, or
+<code class="docutils literal notranslate"><span class="pre">8900</span></code> with jumbo frames) so only responses spanning several packets are compressed. Must
+be between <code class="docutils literal notranslate"><span class="pre">32</span></code> and <code class="docutils literal notranslate"><span class="pre">1048576</span></code> (1 MiB). Default: <code class="docutils literal notranslate"><span class="pre">64</span></code>.</p></td>
+</tr>
 </tbody>
 </table>
 <section id="options-also-set-in-scylla-yaml">
@@ -1411,7 +1422,7 @@ node uses its <code class="docutils literal notranslate"><span class="pre">scyll
             
                 <div class="footer-bottom__last-updated">
                     
-                        Last updated on 03 Nov 2026.
+                        Last updated on 13 Dec 2026.
                     
                 </div>
             

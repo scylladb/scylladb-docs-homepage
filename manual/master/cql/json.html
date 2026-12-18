@@ -553,6 +553,11 @@ client-side decoder</p></td>
 </tr>
 </tbody>
 </table>
+<p>A tuple’s JSON list may have fewer items than the tuple type has components, for example <code class="docutils literal notranslate"><span class="pre">[&quot;a&quot;]</span></code> for a
+<code class="docutils literal notranslate"><span class="pre">tuple&lt;text,</span> <span class="pre">int&gt;</span></code>. The missing components are then null, the same as for the CQL tuple literal <code class="docutils literal notranslate"><span class="pre">('a')</span></code>. This lets
+an application keep writing tuples of the old type after <code class="docutils literal notranslate"><span class="pre">ALTER</span> <span class="pre">TABLE</span></code> adds components to a tuple column’s type.
+Apache Cassandra rejects such a list. <code class="docutils literal notranslate"><span class="pre">SELECT</span> <span class="pre">JSON</span></code> and <code class="docutils literal notranslate"><span class="pre">toJson()</span></code> always return all of a tuple’s components, with
+<code class="docutils literal notranslate"><span class="pre">null</span></code> for a missing component.</p>
 </section>
 <section id="the-fromjson-function">
 <h2>The fromJson() Function<a class="headerlink" href="#the-fromjson-function" title="Link to this heading">¶</a></h2>
@@ -1195,7 +1200,7 @@ in the selection clause of a <code class="docutils literal notranslate"><span cl
             
                 <div class="footer-bottom__last-updated">
                     
-                        Last updated on 14 Oct 2026.
+                        Last updated on 12 Dec 2026.
                     
                 </div>
             
