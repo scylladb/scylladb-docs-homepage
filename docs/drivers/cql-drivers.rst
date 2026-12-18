@@ -106,6 +106,8 @@ Click the documentation link to view the documentation for each driver.
 
         `C++ Driver project (deprecated) <https://github.com/scylladb/cpp-driver/>`_
 
+.. _cql-drivers-tablets-support:
+
 Support for Tablets
 -------------------------
 
