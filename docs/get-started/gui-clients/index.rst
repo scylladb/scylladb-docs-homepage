@@ -12,3 +12,4 @@ CQL queries against ScyllaDB from a graphical interface.
    dbine
    dbschema
    libredb-studio
+   termalin
