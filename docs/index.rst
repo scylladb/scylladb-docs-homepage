@@ -171,6 +171,7 @@
    :hidden:
 
    get-started/index
+   best-practices/index
    ScyllaDB Cloud <https://cloud.docs.scylladb.com/>
    ScyllaDB <https://docs.scylladb.com/manual/>
    drivers/index
