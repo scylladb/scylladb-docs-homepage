@@ -12,14 +12,14 @@ on:
         type: string
         default: ""
 
-permissions:
-  contents: read
-  issues: write
+permissions: {}
 
 jobs:
   matrix:
     name: Build matrix
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     outputs:
       sites: ${{ steps.read.outputs.sites }}
     steps:
@@ -67,6 +67,9 @@ jobs:
     name: ${{ matrix.site.name }}
     needs: matrix
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
     strategy:
       fail-fast: false
       max-parallel: 4
